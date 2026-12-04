@@ -192,27 +192,30 @@ h1 {
   margin-block: calc(-108px * (1 - var(--face-scale)) - 15px * var(--face-scale));
 }
 
-/* The face sits inside the ring: a 153 px box centred on (132, 108). It drops
-   in from above, tilted, and rocks into place once the ring has formed. */
+/* The face sits inside the ring: a 153 px box centred on (132, 108), clipped
+   to the inside of the ring. Once the ring has formed, the face drops in
+   from the top of the circle, tilted, and rocks into place. */
 .face {
   position: absolute;
   left: 21.02%; /* 55.5 / 264 */
   top: 14.58%; /* 31.5 / 216 */
   width: 57.95%; /* 153 / 264 */
-  height: auto;
+  aspect-ratio: 1;
+  clip-path: circle(48%);
   color: var(--fg);
-  overflow: visible;
+}
+
+.face__art {
+  display: block;
+  width: 100%;
+  height: auto;
   transform-origin: 50% 50%;
   animation: face-fall 650ms cubic-bezier(0.5, 0, 0.75, 0) 400ms both;
 }
 
 @keyframes face-fall {
   0% {
-    opacity: 0;
-    transform: translateY(-180%) rotate(-14deg);
-  }
-  10% {
-    opacity: 1;
+    transform: translateY(-100%) rotate(-14deg);
   }
   62% {
     transform: translateY(0) rotate(4deg);
@@ -223,7 +226,6 @@ h1 {
     animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
   }
   100% {
-    opacity: 1;
     transform: none;
   }
 }
@@ -693,7 +695,7 @@ h1 {
     transition: none;
   }
 
-  .face,
+  .face__art,
   .gauge__error,
   .result {
     animation: none;
