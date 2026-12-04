@@ -1,5 +1,5 @@
-// Short steel "clinks", made with Web Audio: a soft tap plus a ringing,
-// out-of-tune set of overtones. No sound files to load.
+// The app's small sounds (odometer ticks, the face landing), made with Web
+// Audio. No sound files to load.
 
 let context: AudioContext | null = null
 let noise: AudioBuffer | null = null
@@ -31,56 +31,6 @@ export function unlockAudio(): void {
     output = volume
   }
   if (context.state === 'suspended') void context.resume()
-}
-
-/**
- * Plays one steel "clink" `delayMs` from now: a soft metal tap with a short
- * ring, like a small steel piece landing on steel. `weight` from 0 to 1
- * makes it louder and a touch lower, so long falls land harder.
- */
-export function playTock(delayMs: number, weight: number, seed: number): void {
-  if (!context || !noise || context.state !== 'running') return
-  const at = context.currentTime + delayMs / 1000
-  const vary = (salt: number) => {
-    const v = Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453
-    return v - Math.floor(v)
-  }
-  const level = 0.035 + 0.07 * weight
-
-  // Contact: a very short, high and soft tap, so the start is clean, not gritty.
-  const source = context.createBufferSource()
-  source.buffer = noise
-  const high = context.createBiquadFilter()
-  high.type = 'highpass'
-  high.frequency.value = 4000
-  const tap = context.createGain()
-  tap.gain.setValueAtTime(0, at)
-  tap.gain.linearRampToValueAtTime(level * 0.35, at + 0.0005)
-  tap.gain.exponentialRampToValueAtTime(0.0001, at + 0.006)
-  source.connect(high).connect(tap).connect(output!)
-  source.start(at, vary(2) * 0.1, 0.01)
-
-  // Ring: the out-of-tune overtones of a struck steel bar. Higher ones die
-  // first, which is what makes it sound like metal rather than a bell.
-  const pitch = (1250 + vary(3) * 500) * (1 - 0.15 * weight)
-  const partials = [
-    { ratio: 1, share: 1, decay: 0.32 },
-    { ratio: 2.76, share: 0.45, decay: 0.16 },
-    { ratio: 5.4, share: 0.2, decay: 0.08 },
-  ]
-  for (const { ratio, share, decay } of partials) {
-    const ring = decay * (0.8 + vary(4) * 0.4)
-    const tone = context.createOscillator()
-    tone.type = 'sine'
-    tone.frequency.value = pitch * ratio
-    const gain = context.createGain()
-    gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(level * share, at + 0.002)
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + ring)
-    tone.connect(gain).connect(output!)
-    tone.start(at)
-    tone.stop(at + ring + 0.02)
-  }
 }
 
 // Ticks still waiting to play, so a new roll can cut off the old one.

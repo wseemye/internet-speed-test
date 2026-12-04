@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { playTock } from '../audio/brick'
 import {
   BOX_BOUNDS,
   DOWN,
@@ -205,8 +204,6 @@ export function Tiles({ shape, lit, overflow }: Props) {
       if (!rect?.animate) return
       const { keyframes, duration } = fallKeyframes(i)
       running.current.push(rect.animate(keyframes, { duration, delay: fall.delay, fill: 'backwards' }))
-      const drop = fall.impact.y - gaugeCentre(i).y
-      playTock(fall.delay + fall.fallMs, Math.min(1, drop / 250), i)
     })
   }, [shape])
 
@@ -227,7 +224,6 @@ export function Tiles({ shape, lit, overflow }: Props) {
     let lastMove = 0
     let frame = 0
     let last = 0
-    let lastSound = 0
     const ready = phone ? 0 : performance.now() + LAST_LANDING
 
     const draw = (world: Body[]) => {
@@ -244,12 +240,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
       last = now
       // The pointer counts only while it is moving.
       const active = pointer && now - lastMove < 80 ? pointer : null
-      for (const hit of step(world, active, dt, bounds(), gravity)) {
-        if (now - lastSound > 30) {
-          lastSound = now
-          playTock(0, hit.weight * 0.5, hit.index)
-        }
-      }
+      step(world, active, dt, bounds(), gravity)
       draw(world)
       // Keep running while tilted: gravity sideways means tiles may still slide.
       if (settled(world) && !active) {
