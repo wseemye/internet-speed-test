@@ -363,6 +363,36 @@ h1 {
   white-space: nowrap;
 }
 
+/* Odometer: each digit is a wheel, a strip of 0-9 plus a second 0 for the wrap. */
+.odometer__wheels {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.odometer__wheel {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  width: 1ch;
+  text-align: center;
+  /* Soft top and bottom edges, so rolling digits fade in and out. */
+  mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+}
+
+.odometer__strip {
+  display: block;
+  will-change: transform;
+}
+
+.odometer__digit {
+  display: block;
+  height: 1lh;
+}
+
+.odometer__suffix {
+  white-space: pre;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

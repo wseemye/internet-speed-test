@@ -1,4 +1,5 @@
 import { FaceFeatures } from './components/FaceFeatures'
+import { Odometer } from './components/Odometer'
 import { Tiles, type TileShape } from './components/Tiles'
 import { TICK_LABELS, TILE_COUNT } from './design/tiles'
 import { useEasedValue } from './hooks/useEasedValue'
@@ -15,18 +16,31 @@ function formatMs(ms: number | null): string | null {
   return ms == null ? null : `${Math.round(ms)} ms`
 }
 
-function StatCard({ label, value }: { label: string; value: string | null }) {
+/** A number that rolls up from 0 on the odometer when it first appears. */
+function RollingNumber({ value, decimals, suffix, className }: {
+  value: number
+  decimals: number
+  suffix?: string
+  className?: string
+}) {
+  const shown = useEasedValue(value, 0)
+  return <Odometer value={shown} decimals={decimals} suffix={suffix} className={className} />
+}
+
+function StatCard({ label, ms, missing }: { label: string; ms: number | null; missing?: string }) {
   return (
     <div className="stat">
       <span className="stat__label">{label}</span>
-      {value == null ? (
+      {ms != null ? (
+        <RollingNumber value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" />
+      ) : missing ? (
+        <span className="stat__value">{missing}</span>
+      ) : (
         <span className="stat__pending" aria-label="Measuring">
           {Array.from({ length: 6 }, (_, i) => (
             <span key={i} className="stat__dot" />
           ))}
         </span>
-      ) : (
-        <span className="stat__value">{value}</span>
       )}
     </div>
   )
@@ -81,9 +95,11 @@ function App() {
           </div>
 
           <div className="gauge__readout" aria-hidden="true">
-            <span className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}>
-              {formatMbps(status === 'running' ? shownMbps : 0)}
-            </span>
+            <Odometer
+              value={status === 'running' ? shownMbps : 0}
+              decimals={1}
+              className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
+            />
             <span className="gauge__unit">Mbps</span>
           </div>
           <p className="gauge__status" aria-hidden="true">
@@ -103,8 +119,8 @@ function App() {
         {status === 'running' && (
           <div className="panel">
             <div className="stats">
-              <StatCard label="Latency" value={formatMs(test.latencyMs)} />
-              <StatCard label="Jitter" value={formatMs(test.jitterMs)} />
+              <StatCard label="Latency" ms={test.latencyMs} />
+              <StatCard label="Jitter" ms={test.jitterMs} />
             </div>
             <button type="button" className="button button--secondary" onClick={test.cancel}>
               Cancel
@@ -115,12 +131,12 @@ function App() {
         {status === 'done' && result && verdict && (
           <div className="panel panel--result">
             <div className="result__download">
-              <span className="result__number">{formatMbps(result.downloadMbps)}</span>
+              <RollingNumber value={result.downloadMbps} decimals={1} className="result__number" />
               <span className="result__unit">Mbps download</span>
             </div>
             <div className="stats">
-              <StatCard label="Latency" value={formatMs(result.latencyMs) ?? '–'} />
-              <StatCard label="Jitter" value={formatMs(result.jitterMs) ?? '–'} />
+              <StatCard label="Latency" ms={result.latencyMs} missing="–" />
+              <StatCard label="Jitter" ms={result.jitterMs} missing="–" />
             </div>
             <div className="verdict">
               <p className="verdict__title">{verdict.title}</p>
