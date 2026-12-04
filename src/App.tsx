@@ -1,6 +1,7 @@
 import { unlockAudio } from './audio/brick'
 import { FaceFeatures } from './components/FaceFeatures'
 import { Odometer } from './components/Odometer'
+import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
 import { TICK_LABELS, TILE_COUNT } from './design/tiles'
 import { useEasedValue } from './hooks/useEasedValue'
@@ -73,6 +74,7 @@ function App() {
       <section className={`popup popup--${status}`}>
         <header className="popup__header">
           <h1 className="popup__title">Speed test</h1>
+          <ThemeToggle />
         </header>
 
         <div className="gauge" role="img" aria-label={gaugeLabel}>

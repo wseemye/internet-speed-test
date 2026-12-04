@@ -20,24 +20,31 @@
 
   --accent: #44ee44;
 
-  /* Dark mode is the default. */
-  --bg: #141414;
+  --error: #ee4444;
+}
+
+/* Themes. The page background sits behind the card; the card holds the test.
+   index.html sets data-theme before first paint, from the saved choice or the system. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #000000;
+  --bg: #1a1a1a;
   --fg: #ffffff;
   --fg-muted: rgb(255 255 255 / 60%);
   --tile-empty: rgb(255 255 255 / 12%);
   --tile-dim: rgb(255 255 255 / 40%);
-  --error: #ee4444;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f1ea;
-    --fg: #161616;
-    --fg-muted: rgb(22 22 22 / 60%);
-    --tile-empty: rgb(22 22 22 / 12%);
-    --tile-dim: rgb(22 22 22 / 40%);
-    --error: #e03a3a;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page: #e5e5e5;
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --fg-muted: rgb(26 26 26 / 60%);
+  --tile-empty: rgb(26 26 26 / 12%);
+  --tile-dim: rgb(26 26 26 / 40%);
+  --error: #e03a3a;
 }
 
 @media (max-width: 439px) {

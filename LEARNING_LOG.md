@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 8 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 9 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -67,6 +67,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 8 · Current streak: 0
 
 ## 2026-12-04 · drop tiles into rubble with sound, gentler odometer
 - Concept: scripted animation (Web Animations), Web Audio, CSS easing
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · add theme toggle and desktop card
+- Concept: data-theme tokens, view transitions, responsive layout
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

@@ -7,11 +7,11 @@
 html,
 body {
   margin: 0;
+  /* On phones the whole viewport is the card, so the page takes the card colour. */
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
-  color-scheme: light dark;
 }
 
 p,
@@ -24,20 +24,39 @@ h1 {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  /* A fixed top offset, so the popup does not jump as its height changes between states. */
-  padding-top: clamp(0px, 8vh, 96px);
 }
 
+/* Phones: the card fills the viewport. Content stays top-aligned, so it does
+   not jump as its height changes between states. */
 .popup {
   width: 100%;
-  max-width: var(--popup-width);
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
   padding: 32px var(--popup-padding-inline) 40px;
-  border-radius: var(--radius-popup);
   background: var(--bg);
+}
+
+/* Desktop: a fixed 440 x 660 card in the middle of a plain background. */
+@media (min-width: 600px) and (min-height: 700px) {
+  html,
+  body {
+    background: var(--page);
+  }
+
+  .page {
+    align-items: center;
+  }
+
+  .popup {
+    width: var(--popup-width);
+    height: 660px;
+    min-height: 0;
+    border-radius: var(--radius-popup);
+    overflow: hidden;
+  }
 }
 
 .popup > * {
@@ -48,7 +67,38 @@ h1 {
 .popup__header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 24px;
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--fg);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+/* The theme change dissolves: the browser cross-fades the old and new page. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: ease-in-out;
 }
 
 .popup__title {
@@ -68,19 +118,16 @@ h1 {
     margin-bottom 400ms ease-in-out;
 }
 
-/* The result shrinks the face (20%, or 40% on shorter screens) so the whole
-   result fits in one viewport. The negative margin gives back the freed space. */
+/* The result shrinks the face (20%, or 40% on shorter screens and in the
+   desktop card) so the whole result fits. The negative margin gives back the
+   freed space, including the empty strip below the ring. */
 .popup--done .gauge {
   --face-scale: 0.8;
   transform: scale(var(--face-scale));
-  margin-bottom: calc((var(--face-scale) - 1) * 290 / 344 * 100%);
+  margin-bottom: calc((var(--face-scale) - 1) * 290 / 344 * 100% - 31px * var(--face-scale));
 }
 
-@media (max-height: 860px) {
-  .page {
-    padding-top: 0;
-  }
-
+@media (max-height: 860px), (min-width: 600px) and (min-height: 700px) {
   .popup--done .gauge {
     --face-scale: 0.6;
   }
@@ -113,10 +160,8 @@ h1 {
   fill: var(--tile-lit-dark);
 }
 
-@media (prefers-color-scheme: light) {
-  .tile--lit {
-    fill: var(--tile-lit-light);
-  }
+:root[data-theme='light'] .tile--lit {
+  fill: var(--tile-lit-light);
 }
 
 .tile--ring {
@@ -254,6 +299,7 @@ h1 {
 }
 
 .panel--result {
+  gap: 16px;
   animation: fade-in 250ms ease-out 450ms both;
 }
 
@@ -454,5 +500,10 @@ h1 {
   .panel--result {
     animation: none;
     opacity: 1;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
