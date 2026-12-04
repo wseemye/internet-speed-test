@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 42 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 44 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -305,6 +305,20 @@ First-try passes: 0 · After help: 2 · Unlocked: 42 · Current streak: 0
 
 ## 2026-12-04 · glass boxes
 - Concept: backdrop-filter for frosted glass
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · wseem.com link
+- Concept: an underline that grows from the centre with scaleX
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · quiet when hidden
+- Concept: the Page Visibility API and suspending an AudioContext
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

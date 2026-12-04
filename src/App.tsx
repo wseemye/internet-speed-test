@@ -26,6 +26,7 @@ function formatMs(ms: number | null): string | null {
 }
 
 const LEARN_MORE_URL = 'https://github.com/cloudflare/speedtest'
+const SITE_URL = 'https://wseem.com'
 const FEEDBACK_URL = 'https://github.com/wseemye/internet-speed-test/issues'
 
 /** A small card: label on top, value below. While a value is missing it shows pulsing dots. */
@@ -110,10 +111,13 @@ function App() {
 
   return (
     <main className="page">
+      <a className="site-link" href={SITE_URL}>
+        wseem.com
+      </a>
       <section className={`popup popup--${status}`} style={{ height: cardHeight }}>
         <div className="popup__inner" ref={measureCard}>
           <header className="popup__header">
-            <h1 className="popup__title">Speed test</h1>
+            <h1 className="popup__title">Speed Test</h1>
             <ThemeToggle />
           </header>
 

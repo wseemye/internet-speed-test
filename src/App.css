@@ -828,3 +828,56 @@ h1 {
     transition: none;
   }
 }
+
+/* Back to the main site: top centre of the page, in Geist Serif. On hover an
+   underline grows from the middle out to both ends. */
+@font-face {
+  font-family: 'Geist Serif';
+  src: url('./assets/fonts/geist-serif/GeistSerif-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.site-link {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  font-family: 'Geist Serif', Georgia, serif;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.site-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.site-link:hover::after,
+.site-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Phones: level with the header title. */
+@media not ((min-width: 600px) and (min-height: 560px)) {
+  .site-link {
+    top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-link::after {
+    transition: none;
+  }
+}
