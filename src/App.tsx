@@ -16,6 +16,7 @@ import { VERDICTS, pickFace } from './logic/pickFace'
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
   offline: { title: 'No connection', detail: 'Check your network and try again' },
   failed: { title: 'The test failed', detail: 'Something went wrong. Try again' },
+  cancelled: { title: 'Test cancelled', detail: 'Restart whenever you’re ready' },
 }
 
 function formatMs(ms: number | null): string | null {
@@ -217,7 +218,7 @@ function App() {
 
           {status === 'error' && (
             <button type="button" className="button button--primary" onClick={start}>
-              Try again
+              {errorKind === 'cancelled' ? 'Restart' : 'Try again'}
             </button>
           )}
         </div>

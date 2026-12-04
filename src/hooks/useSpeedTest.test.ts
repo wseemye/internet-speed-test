@@ -93,17 +93,18 @@ describe('useSpeedTest', () => {
     expect(engine.play).not.toHaveBeenCalled()
   })
 
-  it('cancel returns to idle and ignores late events', () => {
+  it('cancel ends the run as cancelled and ignores late events', () => {
     setOnline(true)
     const engine = makeFake()
     const { result } = renderHook(() => useSpeedTest(() => engine))
     act(() => result.current.start())
     act(() => result.current.cancel())
-    expect(result.current.status).toBe('idle')
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorKind).toBe('cancelled')
     expect(engine.pause).toHaveBeenCalled()
 
     act(() => engine.onFinish(fakeResults({ bps: 50_000_000 })))
-    expect(result.current.status).toBe('idle')
+    expect(result.current.status).toBe('error')
     expect(result.current.result).toBeNull()
   })
 

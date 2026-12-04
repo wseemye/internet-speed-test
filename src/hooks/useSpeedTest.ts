@@ -12,7 +12,7 @@ export type FinalResult = {
   jitterMs: number | null
 }
 
-export type ErrorKind = 'offline' | 'failed'
+export type ErrorKind = 'offline' | 'failed' | 'cancelled'
 
 /** The subset of the engine this hook uses, so tests can pass a fake. */
 export type Engine = {
@@ -153,14 +153,14 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     hasRunRef.current = true
   }, [getEngine])
 
+  // Cancelling ends the run like an error, so the gauge crumbles and offers a restart.
   const cancel = useCallback(() => {
     activeRef.current = false
     engineRef.current?.pause()
     setLiveMbps(null)
-    setLatencyMs(null)
-    setJitterMs(null)
     setRemaining(null)
-    setStatus('idle')
+    setErrorKind('cancelled')
+    setStatus('error')
   }, [])
 
   const reset = useCallback(() => {
