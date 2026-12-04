@@ -3,6 +3,10 @@
 
 let context: AudioContext | null = null
 let noise: AudioBuffer | null = null
+// Every sound goes through here: 1.5x louder, with a limiter so many tiles
+// landing at once never distort.
+let output: AudioNode | null = null
+const LOUDNESS = 1.5
 
 /**
  * Browsers only allow sound after a user gesture, so call this from a click
@@ -15,6 +19,16 @@ export function unlockAudio(): void {
     noise = context.createBuffer(1, Math.round(context.sampleRate * 0.25), context.sampleRate)
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    const limiter = context.createDynamicsCompressor()
+    limiter.threshold.value = -10
+    limiter.knee.value = 6
+    limiter.ratio.value = 12
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.1
+    const volume = context.createGain()
+    volume.gain.value = LOUDNESS
+    volume.connect(limiter).connect(context.destination)
+    output = volume
   }
   if (context.state === 'suspended') void context.resume()
 }
@@ -37,21 +51,22 @@ export function playTock(delayMs: number, weight: number, seed: number): void {
   const source = context.createBufferSource()
   source.buffer = noise
   const high = context.createBiquadFilter()
-  high.type = 'highpass'
-  high.frequency.value = 1800 + vary(1) * 1200
+  high.type = 'bandpass'
+  high.frequency.value = 900 + vary(1) * 500
+  high.Q.value = 1.5
   const click = context.createGain()
   click.gain.setValueAtTime(0, at)
   click.gain.linearRampToValueAtTime(level * 0.9, at + 0.001)
   click.gain.exponentialRampToValueAtTime(0.0001, at + 0.018)
-  source.connect(high).connect(click).connect(context.destination)
+  source.connect(high).connect(click).connect(output!)
   source.start(at, vary(2) * 0.1, 0.03)
 
   // Knock: two out-of-tune partials, which make stone sound hard rather than
   // like a drum. Short, with a slight drop in pitch.
-  const pitch = (1250 + vary(3) * 500) * (1 - 0.2 * weight)
+  const pitch = (520 + vary(3) * 240) * (1 - 0.2 * weight)
   const partials = [
-    { ratio: 1, share: 1, decay: 0.06 },
-    { ratio: 2.37, share: 0.45, decay: 0.035 },
+    { ratio: 1, share: 1, decay: 0.07 },
+    { ratio: 2.37, share: 0.3, decay: 0.03 },
   ]
   for (const { ratio, share, decay } of partials) {
     const tone = context.createOscillator()
@@ -62,7 +77,7 @@ export function playTock(delayMs: number, weight: number, seed: number): void {
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(level * share, at + 0.0015)
     gain.gain.exponentialRampToValueAtTime(0.0001, at + decay + vary(4) * 0.02)
-    tone.connect(gain).connect(context.destination)
+    tone.connect(gain).connect(output!)
     tone.start(at)
     tone.stop(at + decay + 0.03)
   }
@@ -78,13 +93,13 @@ function tick(at: number, level: number): AudioScheduledSourceNode | null {
   source.buffer = noise
   const band = context.createBiquadFilter()
   band.type = 'bandpass'
-  band.frequency.value = 3200
-  band.Q.value = 4
+  band.frequency.value = 1700
+  band.Q.value = 3
   const gain = context.createGain()
   gain.gain.setValueAtTime(0, at)
   gain.gain.linearRampToValueAtTime(level, at + 0.0008)
   gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.012)
-  source.connect(band).connect(gain).connect(context.destination)
+  source.connect(band).connect(gain).connect(output!)
   source.start(at, Math.random() * 0.2, 0.02)
   return source
 }
@@ -137,7 +152,7 @@ export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number):
   thud.gain.setValueAtTime(0, at)
   thud.gain.linearRampToValueAtTime(0.12, at + 0.004)
   thud.gain.exponentialRampToValueAtTime(0.0001, at + 0.08)
-  source.connect(low).connect(thud).connect(context.destination)
+  source.connect(low).connect(thud).connect(output!)
   source.start(at, 0, 0.1)
 
   const body = context.createOscillator()
@@ -148,7 +163,7 @@ export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number):
   bodyGain.gain.setValueAtTime(0, at)
   bodyGain.gain.linearRampToValueAtTime(0.1, at + 0.005)
   bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09)
-  body.connect(bodyGain).connect(context.destination)
+  body.connect(bodyGain).connect(output!)
   body.start(at)
   body.stop(at + 0.1)
 
@@ -167,7 +182,7 @@ export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number):
     gain.gain.setValueAtTime(0, start)
     gain.gain.linearRampToValueAtTime(0.035, start + 0.01)
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5)
-    tone.connect(gain).connect(context!.destination)
+    tone.connect(gain).connect(output!)
     tone.start(start)
     tone.stop(start + 0.55)
   })
