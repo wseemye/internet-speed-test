@@ -1,0 +1,47 @@
+/* Design tokens, read from the Paper file's variables. */
+
+:root {
+  --font-ui: 'Allo', system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --leading-xs: 16px;
+  --text-sm: 16px;
+  --leading-sm: 20px;
+  --text-lg: 24px;
+  --leading-lg: 30px;
+  --text-display: 64px;
+  --leading-display: 80px;
+  --tracking-numbers: 0.24px;
+
+  --radius-popup: 32px;
+  --radius-control: 20px;
+  --popup-width: 440px;
+  --popup-padding-inline: 48px;
+
+  --accent: #44ee44;
+
+  /* Dark mode is the default. */
+  --bg: #141414;
+  --fg: #ffffff;
+  --fg-muted: rgb(255 255 255 / 60%);
+  --tile-empty: rgb(255 255 255 / 12%);
+  --tile-dim: rgb(255 255 255 / 40%);
+  --error: #ee4444;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f1ea;
+    --fg: #161616;
+    --fg-muted: rgb(22 22 22 / 60%);
+    --tile-empty: rgb(22 22 22 / 12%);
+    --tile-dim: rgb(22 22 22 / 40%);
+    --error: #e03a3a;
+  }
+}
+
+@media (max-width: 439px) {
+  :root {
+    --popup-padding-inline: 24px;
+  }
+}
