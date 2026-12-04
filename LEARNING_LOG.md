@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 19 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 20 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -144,6 +144,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 19 · Current streak: 0
 
 ## 2026-12-04 · remove mini face
 - Concept: removing a feature cleanly
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · center verdict, 16px large text
+- Concept: changing a design token in one place
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

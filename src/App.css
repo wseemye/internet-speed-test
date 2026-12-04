@@ -558,6 +558,7 @@ h1 {
   flex-direction: column;
   gap: 4px;
   width: 100%;
+  text-align: center;
 }
 
 .verdict__title {
