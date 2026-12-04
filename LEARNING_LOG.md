@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 33 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 34 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -242,6 +242,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 33 · Current streak: 0
 
 ## 2026-12-04 · gauge favicon
 - Concept: SVG favicons
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · ico favicon for vercel
+- Concept: favicon.ico fallbacks and apple-touch-icon
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked
