@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   BOX_BOUNDS,
   DOWN,
@@ -11,6 +11,7 @@ import {
   type Gravity,
   type Pointer,
 } from '../physics/rubble'
+import { playSnap } from '../audio/brick'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -166,6 +167,13 @@ export function Tiles({ shape, lit, overflow, broken = 0 }: Props) {
     setShown(shape)
   }
   const cssMorph = cameFrom !== 'pile' && shape !== 'pile'
+
+  // A small snap each time another tile breaks off. Nothing when they come back.
+  const snapped = useRef(0)
+  useEffect(() => {
+    if (broken > snapped.current) playSnap(broken)
+    snapped.current = broken
+  }, [broken])
 
   useLayoutEffect(() => {
     const from = previous.current

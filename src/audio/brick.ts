@@ -137,3 +137,67 @@ export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number):
     tone.stop(start + 0.55)
   })
 }
+
+/**
+ * A crack running through glass: a few tiny, sharp crackles in quick
+ * succession and a faint high glassy ring. Kept short and quiet so it reads
+ * as a crack, not a smash.
+ */
+export function playCrack(seed: number): void {
+  if (!context || !noise || context.state !== 'running') return
+  const now = context.currentTime
+  const vary = (salt: number) => {
+    const v = Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453
+    return v - Math.floor(v)
+  }
+
+  // Crackles: 4 to 6 tiny high clicks over about 60 ms, getting quieter.
+  const crackles = 4 + Math.floor(vary(1) * 3)
+  let at = now
+  for (let k = 0; k < crackles; k++) {
+    const source = context.createBufferSource()
+    source.buffer = noise
+    const band = context.createBiquadFilter()
+    band.type = 'bandpass'
+    band.frequency.value = 3200 + vary(k + 2) * 2500
+    band.Q.value = 2
+    const gain = context.createGain()
+    const level = 0.06 * (1 - k / (crackles + 1))
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(level, at + 0.0005)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.008)
+    source.connect(band).connect(gain).connect(output!)
+    source.start(at, vary(k + 9) * 0.2, 0.012)
+    at += 0.006 + vary(k + 20) * 0.016
+  }
+
+  // Ring: a faint, high, glassy tone that fades out quickly.
+  const tone = context.createOscillator()
+  tone.type = 'sine'
+  tone.frequency.value = 2900 + vary(30) * 900
+  const ring = context.createGain()
+  ring.gain.setValueAtTime(0, now)
+  ring.gain.linearRampToValueAtTime(0.012, now + 0.003)
+  ring.gain.exponentialRampToValueAtTime(0.0001, now + 0.25)
+  tone.connect(ring).connect(output!)
+  tone.start(now)
+  tone.stop(now + 0.27)
+}
+
+/** A tile snapping off the gauge: one small, dry snap. */
+export function playSnap(seed: number): void {
+  if (!context || !noise || context.state !== 'running') return
+  const at = context.currentTime
+  const source = context.createBufferSource()
+  source.buffer = noise
+  const band = context.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 1800 + (seed % 5) * 150
+  band.Q.value = 1.2
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0, at)
+  gain.gain.linearRampToValueAtTime(0.05, at + 0.0008)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.02)
+  source.connect(band).connect(gain).connect(output!)
+  source.start(at, (seed % 7) * 0.02, 0.025)
+}

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { playCrack } from '../audio/brick'
 import { BOX_HEIGHT, BOX_WIDTH, TILE_COUNT, gaugeCentre } from '../design/tiles'
 
 /** One crack line, drawn once the overload passes `from`. */
@@ -70,6 +72,14 @@ function reach(level: number, from: number): number {
  * goes past 120. `level` is the overload, from 0 to 1.
  */
 export function Cracks({ level }: { level: number }) {
+  // A crack sound each time a new main crack starts. Nothing when they clear.
+  const started = level > 0 ? MAIN.filter(([, , from]) => level > from).length : 0
+  const heard = useRef(0)
+  useEffect(() => {
+    if (started > heard.current) playCrack(started)
+    heard.current = started
+  }, [started])
+
   return (
     <svg
       className={`cracks ${level > 0 ? 'cracks--on' : ''}`}
