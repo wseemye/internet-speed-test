@@ -1,0 +1,99 @@
+import { act, renderHook } from '@testing-library/react'
+import type { Results } from '@cloudflare/speedtest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useSpeedTest, type Engine } from './useSpeedTest'
+
+function fakeResults(values: { bps?: number; latency?: number; jitter?: number | null }): Results {
+  return {
+    getDownloadBandwidth: () => values.bps,
+    getUnloadedLatency: () => values.latency,
+    getUnloadedJitter: () => values.jitter,
+  } as unknown as Results
+}
+
+function makeFake() {
+  const engine = {
+    results: fakeResults({}),
+    play: vi.fn(),
+    pause: vi.fn(),
+    restart: vi.fn(),
+    // Replaced by the hook with its own handlers.
+    onResultsChange: (() => {}) as Engine['onResultsChange'],
+    onFinish: (() => {}) as Engine['onFinish'],
+    onError: (() => {}) as Engine['onError'],
+  } satisfies Engine
+  return engine
+}
+
+function setOnline(online: boolean) {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online)
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('useSpeedTest', () => {
+  it('goes idle -> running -> done', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    expect(result.current.status).toBe('idle')
+
+    act(() => result.current.start())
+    expect(result.current.status).toBe('running')
+    expect(engine.play).toHaveBeenCalledOnce()
+
+    engine.results = fakeResults({ bps: 42_000_000, latency: 12, jitter: 3 })
+    act(() => engine.onResultsChange({ type: 'download' }))
+    expect(result.current.liveMbps).toBeCloseTo(42)
+
+    act(() => engine.onFinish(fakeResults({ bps: 193_400_000, latency: 5, jitter: 2 })))
+    expect(result.current.status).toBe('done')
+    expect(result.current.result).toEqual({ downloadMbps: 193.4, latencyMs: 5, jitterMs: 2 })
+  })
+
+  it('goes idle -> running -> error when the engine fails', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    act(() => engine.onError('boom'))
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorKind).toBe('failed')
+    expect(engine.pause).toHaveBeenCalled()
+  })
+
+  it('shows the offline error straight away when there is no network', () => {
+    setOnline(false)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorKind).toBe('offline')
+    expect(engine.play).not.toHaveBeenCalled()
+  })
+
+  it('cancel returns to idle and ignores late events', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    act(() => result.current.cancel())
+    expect(result.current.status).toBe('idle')
+    expect(engine.pause).toHaveBeenCalled()
+
+    act(() => engine.onFinish(fakeResults({ bps: 50_000_000 })))
+    expect(result.current.status).toBe('idle')
+    expect(result.current.result).toBeNull()
+  })
+
+  it('restarts the engine for a second run', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    act(() => engine.onFinish(fakeResults({ bps: 10_000_000 })))
+    act(() => result.current.start())
+    expect(result.current.status).toBe('running')
+    expect(engine.restart).toHaveBeenCalledOnce()
+  })
+})
