@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 35 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 36 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -256,6 +256,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 35 · Current streak: 0
 
 ## 2026-12-04 · instant restart
 - Concept: animating from a tile's current on-screen transform
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · steel clink
+- Concept: inharmonic overtones of a struck metal bar
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked
