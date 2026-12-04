@@ -35,6 +35,7 @@
   --fg-muted: rgb(255 255 255 / 60%);
   --tile-empty: rgb(255 255 255 / 12%);
   --tile-dim: rgb(255 255 255 / 40%);
+  --toggle-hover: rgb(255 255 255 / 10%);
 }
 
 :root[data-theme='light'] {
@@ -45,6 +46,7 @@
   --fg-muted: rgb(26 26 26 / 60%);
   --tile-empty: rgb(26 26 26 / 12%);
   --tile-dim: rgb(26 26 26 / 40%);
+  --toggle-hover: rgb(0 0 0 / 10%);
   --error: #e03a3a;
 }
 

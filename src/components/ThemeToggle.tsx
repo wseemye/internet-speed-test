@@ -39,33 +39,37 @@ export function ThemeToggle() {
 
   return (
     <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${next} mode`}>
-      <SunIcon hidden={theme !== 'dark'} />
-      <MoonIcon hidden={theme === 'dark'} />
+      <SunMoonIcon moon={theme === 'light'} />
     </button>
   )
 }
 
-function iconClass(hidden: boolean): string {
-  return `theme-toggle__icon ${hidden ? 'theme-toggle__icon--hidden' : ''}`
-}
-
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315]
 
-function SunIcon({ hidden }: { hidden: boolean }) {
+/**
+ * One icon that morphs: as a sun, a small disc with rays. As a moon, the
+ * rays spin and shrink away, the disc grows, and a second circle slides in
+ * to cut it into a crescent.
+ */
+function SunMoonIcon({ moon }: { moon: boolean }) {
   return (
-    <svg className={iconClass(hidden)} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="5" fill="currentColor" />
-      {RAYS.map((angle) => (
-        <rect key={angle} x="11" y="1.5" width="2" height="3.5" rx="1" fill="currentColor" transform={`rotate(${angle} 12 12)`} />
-      ))}
-    </svg>
-  )
-}
-
-function MoonIcon({ hidden }: { hidden: boolean }) {
-  return (
-    <svg className={iconClass(hidden)} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" />
+    <svg
+      className={`sun-moon ${moon ? 'sun-moon--moon' : ''}`}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <mask id="sun-moon-cut">
+        <rect width="24" height="24" fill="#fff" />
+        <circle className="sun-moon__cut" cx="18" cy="6" r="8" fill="#000" />
+      </mask>
+      <circle className="sun-moon__body" cx="12" cy="12" r="9" fill="currentColor" mask="url(#sun-moon-cut)" />
+      <g className="sun-moon__rays">
+        {RAYS.map((angle) => (
+          <rect key={angle} x="11" y="1.5" width="2" height="3.5" rx="1" fill="currentColor" transform={`rotate(${angle} 12 12)`} />
+        ))}
+      </g>
     </svg>
   )
 }

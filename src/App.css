@@ -96,7 +96,6 @@ h1 {
 }
 
 .theme-toggle {
-  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -105,36 +104,62 @@ h1 {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: none;
+  outline: none;
+  background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
-}
-
-.theme-toggle svg {
-  grid-area: 1 / 1;
   transition:
-    opacity 200ms ease-out,
-    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 150ms ease-out,
+    color 150ms ease-out;
 }
 
-/* Both icons sit in the same spot; the hidden one is turned and shrunk away. */
-.theme-toggle__icon--hidden {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.5);
-}
-
-.theme-toggle:hover {
+/* Hover (and keyboard focus): a soft fill a step lighter or darker than the card. */
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  background: var(--toggle-hover);
   color: var(--fg);
 }
 
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
+/* Sun and moon are one drawing. The parts move with transforms only. */
+.sun-moon {
+  overflow: visible;
+}
+
+.sun-moon__body,
+.sun-moon__cut,
+.sun-moon__rays {
+  transform-origin: 12px 12px;
+  transition:
+    transform 500ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 250ms ease-out;
+}
+
+/* Sun: a small disc, the cutting circle parked off to the side, rays out. */
+.sun-moon__body {
+  transform: scale(0.56);
+}
+
+.sun-moon__cut {
+  transform: translate(10px, -10px);
+}
+
+/* Moon: the disc grows, the cutter slides in, the rays spin away. */
+.sun-moon--moon .sun-moon__body {
+  transform: scale(0.95);
+}
+
+.sun-moon--moon .sun-moon__cut {
+  transform: none;
+}
+
+.sun-moon--moon .sun-moon__rays {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
 }
 
 /* Theme change: colours fade in place, briefly, only while switching. */
 .theme-switching,
-.theme-switching * {
+.theme-switching *:not(.sun-moon, .sun-moon *) {
   transition-property: background-color, color, fill, border-color !important;
   transition-duration: 200ms !important;
   transition-timing-function: ease-out !important;
@@ -675,7 +700,9 @@ h1 {
     opacity: 1;
   }
 
-  .theme-toggle svg {
+  .sun-moon__body,
+  .sun-moon__cut,
+  .sun-moon__rays {
     transition: none;
   }
 }
