@@ -243,6 +243,11 @@ h1 {
 }
 
 /* Gauge to ring and back: tiles travel along the circle. */
+/* Rubble play: on phones, a swipe over the rubble moves tiles instead of scrolling. */
+.popup--error .gauge {
+  touch-action: none;
+}
+
 .tile--morph {
   transition:
     transform 400ms ease-in-out,
@@ -265,8 +270,11 @@ h1 {
   fill: var(--fg);
 }
 
+/* Rubble: the tiles redden as they fall. Solid (not see-through), so
+   overlapping tiles do not show darker patches. */
 .tile--pile {
-  fill: var(--tile-dim);
+  fill: color-mix(in srgb, var(--error) 80%, var(--bg));
+  transition: fill 500ms ease-in;
 }
 
 .tile--shimmer {

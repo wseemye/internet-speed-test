@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 22 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 24 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -165,6 +165,20 @@ First-try passes: 0 · After help: 2 · Unlocked: 22 · Current streak: 0
 
 ## 2026-12-04 · softer dark and page colours
 - Concept: theme colours as tokens
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · red rubble
+- Concept: color-mix for solid tints
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · push the rubble around
+- Concept: a small physics step (gravity, bounces, disc collisions)
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked
