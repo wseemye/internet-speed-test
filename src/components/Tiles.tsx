@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { playBrickThud } from '../audio/brick'
+import { settled, step, type Body, type Pointer } from '../physics/rubble'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -68,6 +69,13 @@ function fallKeyframes(index: number): { keyframes: Keyframe[]; duration: number
   return { keyframes, duration }
 }
 
+/** When the last tile of the fall has landed, in ms from the start of the fall. */
+const LAST_LANDING = Math.max(...FALLS.map((fall, i) => fall.delay + fallKeyframes(i).duration))
+
+function restingBodies(): Body[] {
+  return FALLS.map((fall) => ({ x: fall.end.x, y: fall.end.y, vx: 0, vy: 0, tilt: fall.end.tilt }))
+}
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
@@ -79,6 +87,9 @@ export function Tiles({ shape, lit, overflow }: Props) {
   const rects = useRef<(SVGRectElement | null)[]>([])
   const running = useRef<Animation[]>([])
   const previous = useRef(shape)
+  const svg = useRef<SVGSVGElement | null>(null)
+  // Where each rubble tile is now, once the pointer has pushed it around. Null while untouched.
+  const bodies = useRef<Body[] | null>(null)
 
   // Remember which shape the tiles came from. Moves to or from the rubble are
   // animated in script, so the CSS morph stays off for them.
@@ -100,8 +111,16 @@ export function Tiles({ shape, lit, overflow }: Props) {
     running.current = []
     if (prefersReducedMotion()) return
 
-    const plans = FALLS.map((fall, i) => ({ fall, ...fallKeyframes(i) }))
-    const lastLanding = Math.max(...plans.map((p) => p.fall.delay + p.duration))
+    const moved = rising ? bodies.current : null
+    bodies.current = null
+    const plans = FALLS.map((fall, i) => {
+      const plan = fallKeyframes(i)
+      // Tiles that were pushed around rise from where they are now.
+      const body = moved?.[i]
+      if (body) plan.keyframes[plan.keyframes.length - 1] = { offset: 1, transform: at(body.x, body.y, body.tilt) }
+      return { fall, ...plan }
+    })
+    const lastLanding = LAST_LANDING
     plans.forEach(({ fall, keyframes, duration }, i) => {
       const rect = rects.current[i]
       if (!rect?.animate) return
@@ -117,8 +136,81 @@ export function Tiles({ shape, lit, overflow }: Props) {
     })
   }, [shape])
 
+  // Rubble play: once the tiles have landed, the pointer (or a finger) shoves them around.
+  useEffect(() => {
+    if (shape !== 'pile' || prefersReducedMotion()) return
+    const area = svg.current?.parentElement
+    if (!area) return
+
+    let pointer: Pointer = null
+    let lastMove = 0
+    let frame = 0
+    let last = 0
+    let lastSound = 0
+    const ready = performance.now() + LAST_LANDING
+
+    const draw = (world: Body[]) => {
+      world.forEach((b, i) => {
+        const rect = rects.current[i]
+        if (rect) rect.style.transform = at(b.x, b.y, b.tilt)
+      })
+    }
+
+    const tick = (now: number) => {
+      const world = bodies.current
+      if (!world) return
+      const dt = Math.min(32, now - last)
+      last = now
+      // The pointer counts only while it is moving.
+      const active = pointer && now - lastMove < 80 ? pointer : null
+      for (const hit of step(world, active, dt)) {
+        if (now - lastSound > 50) {
+          lastSound = now
+          playBrickThud(0, hit.weight * 0.5, hit.index)
+        }
+      }
+      draw(world)
+      if (settled(world) && !active) {
+        frame = 0
+        return
+      }
+      frame = requestAnimationFrame(tick)
+    }
+
+    const onMove = (event: PointerEvent) => {
+      const now = performance.now()
+      const matrix = svg.current?.getScreenCTM()
+      if (now < ready || !matrix) return
+      const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+      const gap = Math.max(1, now - lastMove)
+      pointer = pointer && now - lastMove < 100
+        ? { x: local.x, y: local.y, vx: ((local.x - pointer.x) / gap) * 16, vy: ((local.y - pointer.y) / gap) * 16 }
+        : { x: local.x, y: local.y, vx: 0, vy: 0 }
+      lastMove = now
+      if (!bodies.current) bodies.current = restingBodies()
+      if (!frame) {
+        last = now
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    const onLeave = () => {
+      pointer = null
+    }
+
+    area.addEventListener('pointermove', onMove)
+    area.addEventListener('pointerleave', onLeave)
+    area.addEventListener('pointerup', onLeave)
+    return () => {
+      area.removeEventListener('pointermove', onMove)
+      area.removeEventListener('pointerleave', onLeave)
+      area.removeEventListener('pointerup', onLeave)
+      cancelAnimationFrame(frame)
+    }
+  }, [shape])
+
   return (
     <svg
+      ref={svg}
       className="tiles"
       width={BOX_WIDTH}
       height={BOX_HEIGHT}
