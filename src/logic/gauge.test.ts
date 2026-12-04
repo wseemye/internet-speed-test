@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bpsToMbps, formatMbps, litTileCount, speedToGaugePosition } from './gauge'
+import { MAX_BROKEN, bpsToMbps, brokenTileCount, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './gauge'
 
 describe('speedToGaugePosition', () => {
   it.each([
@@ -57,5 +57,25 @@ describe('units and formatting', () => {
   it('shows one decimal place', () => {
     expect(formatMbps(193.44)).toBe('193.4')
     expect(formatMbps(0)).toBe('0.0')
+  })
+})
+
+describe('overload', () => {
+  it('is zero up to 100 Mbps and full at 1000', () => {
+    expect(overloadLevel(50)).toBe(0)
+    expect(overloadLevel(100)).toBe(0)
+    expect(overloadLevel(1000)).toBe(1)
+    expect(overloadLevel(5000)).toBe(1)
+    expect(overloadLevel(Number.NaN)).toBe(0)
+  })
+
+  it('grows on a log scale', () => {
+    expect(overloadLevel(Math.sqrt(10) * 100)).toBeCloseTo(0.5)
+  })
+
+  it('breaks no tiles just past 100, then more as it climbs', () => {
+    expect(brokenTileCount(0.05)).toBe(0)
+    expect(brokenTileCount(0.46)).toBe(4)
+    expect(brokenTileCount(1)).toBe(MAX_BROKEN)
   })
 })

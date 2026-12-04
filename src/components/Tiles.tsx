@@ -37,6 +37,8 @@ type Props = {
   lit: number
   /** Past 100 Mbps: the last tile bumps out and a shimmer runs back. */
   overflow: boolean
+  /** Past 100 Mbps: how many tiles have snapped off the end of the arc and dropped out of the card. */
+  broken?: number
 }
 
 const shapes: Record<TileShape, TilePlacement[]> = {
@@ -138,7 +140,13 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-export function Tiles({ shape, lit, overflow }: Props) {
+/** Where a snapped-off tile ends up: far below the card, nudged outward and twisted a little. */
+function brokenPlacement(placement: TilePlacement, index: number): TilePlacement {
+  const wobble = Math.sin(index * 91.7) * 0.5 + 0.5
+  return { ...placement, cx: placement.cx + 14 + wobble * 30, cy: placement.cy + 640, angle: placement.angle + 6 + wobble * 10 }
+}
+
+export function Tiles({ shape, lit, overflow, broken = 0 }: Props) {
   const placements = shapes[shape]
   const isGauge = shape === 'gauge'
 
@@ -349,10 +357,13 @@ export function Tiles({ shape, lit, overflow }: Props) {
       aria-hidden="true"
     >
       {placements.map((placement, i) => {
-        const bumped = isGauge && overflow && i === TILE_COUNT - 1
-        const place = bumped
-          ? { ...placement, r: placement.r + OVERFLOW_BUMP, scale: OVERFLOW_SCALE }
-          : placement
+        const isBroken = isGauge && i >= TILE_COUNT - broken
+        const bumped = isGauge && overflow && !isBroken && i === TILE_COUNT - 1
+        const place = isBroken
+          ? brokenPlacement(placement, i)
+          : bumped
+            ? { ...placement, r: placement.r + OVERFLOW_BUMP, scale: OVERFLOW_SCALE }
+            : placement
         const isLit = isGauge && i < lit
         const style = {
           transform: toTransform(place),
@@ -367,7 +378,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
             ref={(el) => {
               rects.current[i] = el
             }}
-            className={`tile tile--${isLit ? 'lit' : shape === 'gauge' ? 'empty' : shape}${cssMorph ? ' tile--morph' : ''}`}
+            className={`tile tile--${isLit ? 'lit' : shape === 'gauge' ? 'empty' : shape}${cssMorph ? ' tile--morph' : ''}${isBroken ? ' tile--broken' : ''}`}
             x={-TILE_SIZE / 2}
             y={-TILE_SIZE / 2}
             width={TILE_SIZE}
@@ -379,7 +390,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
       })}
       {isGauge &&
         overflow &&
-        SHIMMER.map(({ index, opacity }, order) => (
+        SHIMMER.filter(({ index }) => index < TILE_COUNT - broken).map(({ index, opacity }, order) => (
           <rect
             key={`shimmer-${index}`}
             className="tile tile--shimmer"

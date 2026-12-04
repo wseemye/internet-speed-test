@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { unlockAudio } from './audio/brick'
+import { Cracks } from './components/Cracks'
 import { FaceFeatures } from './components/FaceFeatures'
 import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -11,7 +12,7 @@ import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
 import { formatRemaining } from './logic/eta'
-import { TICKS, formatMbps, litTileCount, speedToGaugePosition } from './logic/gauge'
+import { TICKS, brokenTileCount, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
 
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
@@ -82,6 +83,12 @@ function App() {
   const lit = status === 'running' ? litTileCount(position, TILE_COUNT) : 0
   const overflow = status === 'running' && shownMbps >= 100
 
+  // Past 100 the card starts to break. Damage only grows during a run (a
+  // crack does not heal when the speed dips) and clears when the run ends.
+  const [damage, setDamage] = useState(0)
+  const level = status === 'running' ? overloadLevel(shownMbps) : 0
+  if (status === 'running' ? level > damage : damage !== 0) setDamage(level)
+
   const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
   const verdict = face ? VERDICTS[face] : null
 
@@ -112,7 +119,8 @@ function App() {
 
           <div className="popup__body">
             <div className="gauge" role="img" aria-label={gaugeLabel}>
-              <Tiles shape={shape} lit={lit} overflow={overflow} />
+              <Tiles shape={shape} lit={lit} overflow={overflow} broken={brokenTileCount(damage)} />
+              <Cracks level={damage} />
 
               <div className="gauge__ticks" aria-hidden="true">
                 {TICK_LABELS.map((tick) => (

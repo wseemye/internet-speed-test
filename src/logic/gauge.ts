@@ -33,3 +33,24 @@ export function formatMbps(mbps: number): string {
 export function bpsToMbps(bps: number): number {
   return bps / 1_000_000
 }
+
+/** The top of the overload scale: by this speed the card is as broken as it gets. */
+export const OVERLOAD_TOP = 1000
+
+/**
+ * How overloaded the gauge is past 100 Mbps, from 0 (at 100) to 1 (at 1000
+ * or more), on a log scale so each tenfold step counts the same.
+ */
+export function overloadLevel(mbps: number): number {
+  const top = TICKS[SEGMENTS]
+  if (!Number.isFinite(mbps) || mbps <= top) return 0
+  return Math.min(1, Math.log10(mbps / top) / Math.log10(OVERLOAD_TOP / top))
+}
+
+/** The most tiles that snap off the end of the arc. */
+export const MAX_BROKEN = 10
+
+/** How many tiles have snapped off for an overload level. Cracks come first, so none at the very start. */
+export function brokenTileCount(level: number): number {
+  return Math.min(MAX_BROKEN, Math.floor(level * MAX_BROKEN))
+}
