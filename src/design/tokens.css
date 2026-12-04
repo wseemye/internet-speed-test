@@ -30,7 +30,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --page: #000000;
-  --bg: #1a1a1a;
+  --bg: #282828;
   --fg: #ffffff;
   --fg-muted: rgb(255 255 255 / 60%);
   --tile-empty: rgb(255 255 255 / 12%);
@@ -40,12 +40,12 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --page: #e5e5e5;
+  --page: #f2f2f2;
   --bg: #ffffff;
-  --fg: #1a1a1a;
-  --fg-muted: rgb(26 26 26 / 60%);
-  --tile-empty: rgb(26 26 26 / 12%);
-  --tile-dim: rgb(26 26 26 / 40%);
+  --fg: #282828;
+  --fg-muted: rgb(40 40 40 / 60%);
+  --tile-empty: rgb(40 40 40 / 12%);
+  --tile-dim: rgb(40 40 40 / 40%);
   --toggle-hover: rgb(0 0 0 / 10%);
   --error: #e03a3a;
 }
