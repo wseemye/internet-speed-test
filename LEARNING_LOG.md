@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 0 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 1 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -15,3 +15,10 @@ First-try passes: 0 · After help: 2 · Unlocked: 0 · Current streak: 0
 - Owner's answers: dev is a local preview while working; preview only serves built files so needs a build first; build compiles an optimized production bundle into a folder like dist. Initially described build as a preview.
 - Result: pass after help
 - Still fuzzy: .next is Next.js, not Vite (dist here); this site is static files on a CDN, no serverless functions
+
+## 2026-12-04 · Move the app to the repo root
+- Concept: where a host looks for the project
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked (owner chose option A on instinct)
+- Still fuzzy: not reviewed
