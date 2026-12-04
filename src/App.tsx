@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react'
 import { unlockAudio } from './audio/brick'
 import { FaceFeatures } from './components/FaceFeatures'
 import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
-import { TICK_LABELS, TILE_COUNT } from './design/tiles'
+import { BOX_HEIGHT, BOX_WIDTH, TICK_LABELS, TILE_COUNT } from './design/tiles'
 import { useEasedValue } from './hooks/useEasedValue'
+import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
-import { formatMbps, litTileCount, speedToGaugePosition } from './logic/gauge'
+import { TICKS, formatMbps, litTileCount, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
 
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
@@ -18,13 +20,15 @@ function formatMs(ms: number | null): string | null {
   return ms == null ? null : `${Math.round(ms)} ms`
 }
 
-function StatCard({ label, ms }: { label: string; ms: number | null }) {
+const LEARN_MORE_URL = 'https://github.com/cloudflare/speedtest'
+const FEEDBACK_URL = 'https://github.com/wseemye/internet-speed-test/issues'
+
+/** A small card: label on top, value below. While a value is missing it shows pulsing dots. */
+function Stat({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="stat">
+    <div className={`stat ${wide ? 'stat--wide' : ''}`}>
       <span className="stat__label">{label}</span>
-      {ms != null ? (
-        <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" rollIn />
-      ) : (
+      {children ?? (
         <span className="stat__pending" aria-label="Measuring">
           {Array.from({ length: 6 }, (_, i) => (
             <span key={i} className="stat__dot" />
@@ -35,18 +39,15 @@ function StatCard({ label, ms }: { label: string; ms: number | null }) {
   )
 }
 
-function InlineStat({ label, ms }: { label: string; ms: number | null }) {
-  return (
-    <span className="inline-stat">
-      <span className="inline-stat__label">{label}</span>
-      {ms != null ? (
-        <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="inline-stat__value" rollIn />
-      ) : (
-        <span className="inline-stat__value">–</span>
-      )}
-    </span>
-  )
+function Ms({ ms, missing }: { ms: number | null; missing?: string }) {
+  if (ms != null) return <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" rollIn />
+  return missing ? <span className="stat__value">{missing}</span> : null
 }
+
+// Where each tick label sits along the gauge, so passed labels can light up.
+const TICKS_AT: Record<string, number> = Object.fromEntries(
+  TICK_LABELS.map((tick, i) => [tick.label, speedToGaugePosition(TICKS[i])]),
+)
 
 function App() {
   const test = useSpeedTest()
@@ -67,13 +68,14 @@ function App() {
   const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
   const verdict = face ? VERDICTS[face] : null
 
+  const server = useServer(status === 'running')
   const shape: TileShape = status === 'done' ? 'ring' : status === 'error' ? 'pile' : 'gauge'
 
   let gaugeLabel = 'Speed gauge, ready to test'
   if (status === 'running') gaugeLabel = `Testing download: ${formatMbps(shownMbps)} Mbps`
   if (status === 'done' && result && verdict) {
     const latency = formatMs(result.latencyMs)
-    gaugeLabel = `${verdict.label}: ${Math.round(result.downloadMbps)} Mbps download${latency ? `, ${latency} latency` : ''}.`
+    gaugeLabel = `${verdict.label}: ${Math.round(result.downloadMbps)} Mbps download${latency ? `, ${latency} latency` : ''}${server ? `, server in ${server}` : ''}.`
   }
   if (status === 'error' && errorKind) gaugeLabel = ERRORS[errorKind].title
 
@@ -88,86 +90,114 @@ function App() {
           <ThemeToggle />
         </header>
 
-        <div className="gauge" role="img" aria-label={gaugeLabel}>
-          <Tiles shape={shape} lit={lit} overflow={overflow} />
+        <div className="popup__body">
+          <div className="gauge" role="img" aria-label={gaugeLabel}>
+            <Tiles shape={shape} lit={lit} overflow={overflow} />
 
-          <div className="gauge__ticks" aria-hidden="true">
-            {TICK_LABELS.map((tick) => (
-              <span
-                key={tick.label}
-                className="gauge__tick"
-                style={{ left: `${(tick.left / 344) * 100}%`, top: `${(tick.top / 290) * 100}%` }}
-              >
-                {tick.label}
-              </span>
-            ))}
+            <div className="gauge__ticks" aria-hidden="true">
+              {TICK_LABELS.map((tick) => (
+                <span
+                  key={tick.label}
+                  className={`gauge__tick ${status === 'running' && position >= TICKS_AT[tick.label] ? 'gauge__tick--passed' : ''}`}
+                  style={{ left: `${(tick.left / BOX_WIDTH) * 100}%`, top: `${(tick.top / BOX_HEIGHT) * 100}%` }}
+                >
+                  {tick.label}
+                </span>
+              ))}
+            </div>
+
+            <div className="gauge__readout" aria-hidden="true">
+              <Odometer
+                value={liveTarget}
+                decimals={1}
+                className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
+              />
+              <span className="gauge__unit">Mbps</span>
+            </div>
+            <p className="gauge__status" aria-hidden="true">
+              {statusText}
+            </p>
+
+            {face && <FaceFeatures key={face} face={face} />}
+
+            {status === 'error' && errorKind && (
+              <div className="gauge__error">
+                <p className="gauge__error-title">{ERRORS[errorKind].title}</p>
+                <p className="gauge__error-detail">{ERRORS[errorKind].detail}</p>
+              </div>
+            )}
           </div>
 
-          <div className="gauge__readout" aria-hidden="true">
-            <Odometer
-              value={liveTarget}
-              decimals={1}
-              className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
-            />
-            <span className="gauge__unit">Mbps</span>
-          </div>
-          <p className="gauge__status" aria-hidden="true">
-            {statusText}
-          </p>
-
-          {face && <FaceFeatures key={face} face={face} />}
-
-          {status === 'error' && errorKind && (
-            <div className="gauge__error">
-              <p className="gauge__error-title">{ERRORS[errorKind].title}</p>
-              <p className="gauge__error-detail">{ERRORS[errorKind].detail}</p>
+          {status === 'done' && result && verdict && (
+            <div className="result">
+              <div className="result__download">
+                <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
+                <span className="result__unit">Mbps download</span>
+              </div>
+              <div className="stats">
+                <Stat label="Server" wide>
+                  <span className="stat__value">{server ?? '–'}</span>
+                </Stat>
+                <Stat label="Latency">
+                  <Ms ms={result.latencyMs} missing="–" />
+                </Stat>
+                <Stat label="Jitter">
+                  <Ms ms={result.jitterMs} missing="–" />
+                </Stat>
+              </div>
+              <div className="verdict">
+                <p className="verdict__title">{verdict.title}</p>
+                <p className="verdict__detail">{verdict.detail}</p>
+              </div>
             </div>
           )}
         </div>
 
-        {status === 'running' && (
-          <div className="panel">
-            <div className="stats">
-              <StatCard label="Latency" ms={test.latencyMs} />
-              <StatCard label="Jitter" ms={test.jitterMs} />
-            </div>
-            <button type="button" className="button button--secondary" onClick={test.cancel}>
-              Cancel
-            </button>
-          </div>
-        )}
+        <div className="popup__actions">
+          {status === 'running' && (
+            <>
+              <div className="stats">
+                <Stat label="Latency">
+                  <Ms ms={test.latencyMs} />
+                </Stat>
+                <Stat label="Jitter">
+                  <Ms ms={test.jitterMs} />
+                </Stat>
+              </div>
+              <button type="button" className="button button--secondary" onClick={test.cancel}>
+                Cancel
+              </button>
+            </>
+          )}
 
-        {status === 'done' && result && verdict && (
-          <div className="panel panel--result">
-            <div className="result__download">
-              <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
-              <span className="result__unit">Mbps download</span>
-            </div>
-            <div className="inline-stats">
-              <InlineStat label="Latency" ms={result.latencyMs} />
-              <InlineStat label="Jitter" ms={result.jitterMs} />
-            </div>
-            <div className="verdict">
-              <p className="verdict__title">{verdict.title}</p>
-              <p className="verdict__detail">{verdict.detail}</p>
-            </div>
+          {status === 'done' && (
+            <>
+              <div className="button-row">
+                <a className="button button--secondary" href={LEARN_MORE_URL} target="_blank" rel="noreferrer">
+                  Learn more
+                </a>
+                <button type="button" className="button button--primary" onClick={start}>
+                  Test again
+                </button>
+              </div>
+              <a className="feedback" href={FEEDBACK_URL} target="_blank" rel="noreferrer">
+                Feedback
+              </a>
+            </>
+          )}
+
+          {status === 'idle' && (
             <button type="button" className="button button--primary" onClick={start}>
-              Test again
+              Start
             </button>
-          </div>
-        )}
+          )}
 
-        {status === 'idle' && (
-          <button type="button" className="button button--primary" onClick={start}>
-            Start
-          </button>
-        )}
-
-        {status === 'error' && (
-          <button type="button" className="button button--primary" onClick={start}>
-            Try again
-          </button>
-        )}
+          {status === 'error' && (
+            <button type="button" className="button button--primary" onClick={start}>
+              Try again
+            </button>
+          )}
+        </div>
 
         <p className="visually-hidden" aria-live="polite">
           {status === 'done' && verdict ? `${gaugeLabel} ${verdict.title}` : ''}

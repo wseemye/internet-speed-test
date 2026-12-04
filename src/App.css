@@ -23,24 +23,32 @@ h1 {
   min-height: 100svh;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
-/* Phones: the card fills the viewport. Content stays top-aligned, so it does
-   not jump as its height changes between states. */
+/* Phones: the card fills the viewport. The header sits on top, the gauge or
+   result in the middle, and the buttons at the bottom. */
 .popup {
   width: 100%;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 32px var(--popup-padding-inline) 40px;
+  gap: 16px;
+  padding: 16px 24px 32px;
   background: var(--bg);
 }
 
-/* Desktop: a fixed 440 x 660 card in the middle of a plain background. */
-@media (min-width: 600px) and (min-height: 700px) {
+.popup__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Desktop: a 328 px card in the middle of a plain background, as tall as its content. */
+@media (min-width: 600px) and (min-height: 560px) {
   html,
   body {
     background: var(--page);
@@ -52,37 +60,67 @@ h1 {
 
   .popup {
     width: var(--popup-width);
-    height: 660px;
     min-height: 0;
+    padding: 24px var(--popup-padding-inline) 32px;
     border-radius: var(--radius-popup);
     overflow: hidden;
   }
+
+  .popup__body {
+    flex: none;
+  }
 }
 
-.popup > * {
+.popup__header {
   width: 100%;
-  max-width: 344px;
+}
+
+.popup__body,
+.popup__actions {
+  width: var(--content-width);
+  max-width: 100%;
+}
+
+.popup__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
 }
 
 .popup__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 24px;
+  height: 16px;
 }
 
 .theme-toggle {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-right: -4px;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
   color: var(--fg-muted);
   cursor: pointer;
+}
+
+.theme-toggle svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms ease-out,
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Both icons sit in the same spot; the hidden one is turned and shrunk away. */
+.theme-toggle__icon--hidden {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
 }
 
 .theme-toggle:hover {
@@ -94,11 +132,13 @@ h1 {
   outline-offset: 2px;
 }
 
-/* The theme change dissolves: the browser cross-fades the old and new page. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 450ms;
-  animation-timing-function: ease-in-out;
+/* Theme change: colours fade in place, briefly, only while switching. */
+.theme-switching,
+.theme-switching * {
+  transition-property: background-color, color, fill, border-color !important;
+  transition-duration: 200ms !important;
+  transition-timing-function: ease-out !important;
+  transition-delay: 0ms !important;
 }
 
 .popup__title {
@@ -107,29 +147,59 @@ h1 {
   font-weight: 500;
 }
 
-/* Gauge box: 344 x 290 in Paper. Everything inside is placed in that frame. */
+/* Gauge box: 264 x 216 in Paper. Everything inside is placed in that frame. */
 .gauge {
   --face-scale: 1;
   position: relative;
-  aspect-ratio: 344 / 290;
-  transform-origin: 50% 0;
+  width: 264px;
+  max-width: 100%;
+  aspect-ratio: 264 / 216;
   transition:
     transform 400ms ease-in-out,
-    margin-bottom 400ms ease-in-out;
+    margin 400ms ease-in-out;
 }
 
-/* The result shrinks the face (20%, or 40% on shorter screens and in the
-   desktop card) so the whole result fits. The negative margin gives back the
-   freed space, including the empty strip below the ring. */
+/* The result shrinks the head to 60% so everything fits. The negative margins
+   give back the freed space and the empty strips above and below the ring. */
 .popup--done .gauge {
-  --face-scale: 0.8;
+  --face-scale: 0.6;
   transform: scale(var(--face-scale));
-  margin-bottom: calc((var(--face-scale) - 1) * 290 / 344 * 100% - 31px * var(--face-scale));
+  margin-block: calc(-108px * (1 - var(--face-scale)) - 15px * var(--face-scale));
 }
 
-@media (max-height: 860px), (min-width: 600px) and (min-height: 700px) {
-  .popup--done .gauge {
-    --face-scale: 0.6;
+/* The face sits inside the ring: a 153 px box centred on (132, 108). It drops
+   in from above, tilted, and rocks into place once the ring has formed. */
+.face {
+  position: absolute;
+  left: 21.02%; /* 55.5 / 264 */
+  top: 14.58%; /* 31.5 / 216 */
+  width: 57.95%; /* 153 / 264 */
+  height: auto;
+  color: var(--fg);
+  overflow: visible;
+  transform-origin: 50% 50%;
+  animation: face-fall 650ms cubic-bezier(0.5, 0, 0.75, 0) 400ms both;
+}
+
+@keyframes face-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-180%) rotate(-14deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(0) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  80% {
+    transform: translateY(-4%) rotate(-1.5deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -203,13 +273,18 @@ h1 {
   letter-spacing: var(--tracking-numbers);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
+  transition: color 200ms ease-out;
+}
+
+.gauge__tick--passed {
+  color: var(--fg);
 }
 
 .gauge__readout {
   position: absolute;
   left: 0;
   right: 0;
-  top: 36.55%; /* 106 / 290 */
+  top: 37.04%; /* 80 / 216 */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -239,7 +314,7 @@ h1 {
   position: absolute;
   left: 0;
   right: 0;
-  top: 86.2%; /* 250 / 290 */
+  top: 85.19%; /* 184 / 216 */
   text-align: center;
 }
 
@@ -253,27 +328,15 @@ h1 {
   opacity: 0;
 }
 
-/* The face sits inside the ring: a 200 px box at (72, 45). */
-.face {
-  position: absolute;
-  left: 20.93%; /* 72 / 344 */
-  top: 15.52%; /* 45 / 290 */
-  width: 58.14%; /* 200 / 344 */
-  height: auto;
-  color: var(--fg);
-  opacity: 0;
-  animation: fade-in 200ms ease-out 400ms forwards;
-}
-
 .gauge__error {
   position: absolute;
   left: 0;
   right: 0;
-  top: 28.97%; /* 84 / 290 */
+  top: 29.63%; /* 64 / 216 */
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   text-align: center;
   /* After the tiles have landed. */
   animation: fade-in 250ms ease-out 700ms both;
@@ -292,31 +355,33 @@ h1 {
   color: var(--fg-muted);
 }
 
-.panel {
+.result {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-}
-
-.panel--result {
+  align-items: center;
   gap: 16px;
   animation: fade-in 250ms ease-out 450ms both;
 }
 
 .stats {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+  width: 100%;
 }
 
 .stat {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 16px;
+  padding: 8px;
   border-radius: var(--radius-control);
   background: var(--tile-empty);
+}
+
+.stat--wide {
+  grid-column: 1 / -1;
 }
 
 .stat__label {
@@ -329,20 +394,21 @@ h1 {
   font-size: var(--text-lg);
   line-height: var(--leading-lg);
   font-weight: 500;
+  letter-spacing: var(--tracking-numbers);
   font-variant-numeric: tabular-nums;
 }
 
 .stat__pending {
   display: flex;
-  gap: 0.4px;
+  gap: 2px;
   height: var(--leading-lg);
   align-items: center;
 }
 
 .stat__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3.2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
   background: var(--tile-dim);
   animation: pulse 1.2s ease-in-out infinite;
 }
@@ -415,7 +481,8 @@ h1 {
 .verdict {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  width: 100%;
 }
 
 .verdict__title {
@@ -431,13 +498,18 @@ h1 {
 }
 
 .button {
-  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
   border: 0;
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -451,7 +523,31 @@ h1 {
   color: var(--fg);
 }
 
-.button:focus-visible {
+.button-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.button-row .button {
+  flex: 1 1 0;
+}
+
+.feedback {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+  text-decoration: underline 1px;
+  text-underline-position: from-font;
+  margin-top: -8px;
+}
+
+.feedback:hover {
+  color: var(--fg);
+}
+
+.button:focus-visible,
+.feedback:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
 }
@@ -526,13 +622,12 @@ h1 {
 
   .face,
   .gauge__error,
-  .panel--result {
+  .result {
     animation: none;
     opacity: 1;
   }
 
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  .theme-toggle svg {
+    transition: none;
   }
 }

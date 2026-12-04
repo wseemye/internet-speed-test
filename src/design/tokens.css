@@ -3,20 +3,21 @@
 :root {
   --font-ui: 'Allo', system-ui, sans-serif;
 
-  --text-xs: 12px;
-  --leading-xs: 16px;
-  --text-sm: 16px;
-  --leading-sm: 20px;
-  --text-lg: 24px;
-  --leading-lg: 30px;
-  --text-display: 64px;
-  --leading-display: 80px;
-  --tracking-numbers: 0.24px;
+  --text-xs: 10px;
+  --leading-xs: 12px;
+  --text-sm: 12px;
+  --leading-sm: 16px;
+  --text-lg: 18px;
+  --leading-lg: 24px;
+  --text-display: 48px;
+  --leading-display: 56px;
+  --tracking-numbers: 0.02em;
 
-  --radius-popup: 32px;
-  --radius-control: 20px;
-  --popup-width: 440px;
-  --popup-padding-inline: 48px;
+  --radius-popup: 24px;
+  --radius-control: 16px;
+  --popup-width: 328px;
+  --popup-padding-inline: 32px;
+  --content-width: 264px;
 
   --accent: #44ee44;
 

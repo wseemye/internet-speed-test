@@ -1,13 +1,13 @@
 // Tile geometry and colours, read from the Paper file
 // ("Gauge states", "Morph keyframes" and "Dot configuration" boards).
-// All coordinates are in the 344 x 290 gauge box, in px.
+// All coordinates are in the 264 x 216 gauge box, in px.
 
 export const TILE_COUNT = 37
-export const TILE_SIZE = 16
-export const TILE_RADIUS = 6.4
+export const TILE_SIZE = 12
+export const TILE_RADIUS = 5
 
-export const BOX_WIDTH = 344
-export const BOX_HEIGHT = 290
+export const BOX_WIDTH = 264
+export const BOX_HEIGHT = 216
 
 /** A tile's placement: rotate around (cx, cy) by `angle`, then push out by `r`. */
 export type TilePlacement = {
@@ -18,15 +18,15 @@ export type TilePlacement = {
   scale: number
 }
 
-/** Gauge arc: 270 degrees, 7.5 degrees per tile, centred at (172, 166). */
-export const GAUGE = { cx: 172, cy: 166, r: 137.6, start: -135, step: 7.5 }
+/** Gauge arc: 270 degrees, 7.5 degrees per tile, centred at (132, 124). */
+export const GAUGE = { cx: 132, cy: 124, r: 104, start: -135, step: 7.5 }
 
-/** Head ring: 360 degrees, 9.73 degrees per tile, 2 px gaps, centred at (172, 145). */
-export const RING = { cx: 172, cy: 145, r: 106, start: -135, step: 360 / TILE_COUNT }
+/** Head ring: 360 degrees, 9.73 degrees per tile, centred at (132, 108). */
+export const RING = { cx: 132, cy: 108, r: 81, start: -135, step: 360 / TILE_COUNT }
 
-/** Overflow moment: the last tile grows to 19.2 px and bumps out 3 px. */
+/** Overflow moment: the last tile grows by a fifth and bumps out a little. */
 export const OVERFLOW_SCALE = 1.2
-export const OVERFLOW_BUMP = 3
+export const OVERFLOW_BUMP = 2
 
 export function gaugePlacement(index: number): TilePlacement {
   return { cx: GAUGE.cx, cy: GAUGE.cy, angle: GAUGE.start + GAUGE.step * index, r: GAUGE.r, scale: 1 }
@@ -53,8 +53,8 @@ export type Fall = {
 }
 
 /** Floor of the rubble: the centre line of the bottom row of tiles. */
-const FLOOR_Y = BOX_HEIGHT - TILE_SIZE / 2 - 6
-const GRAVITY = 0.0014 // px per ms squared: a 250 px drop takes about 600 ms
+const FLOOR_Y = BOX_HEIGHT - TILE_SIZE / 2 - 4
+const GRAVITY = 0.0011 // px per ms squared: a 200 px drop takes about 600 ms
 const SLIDE_STEP = TILE_SIZE
 const SETTLE_DROP = TILE_SIZE / 2
 
@@ -146,11 +146,11 @@ export const TILE_COLORS_LIGHT = [
 
 /** Tick labels around the gauge, as placed in Paper (top-left of a 32 px wide label). */
 export const TICK_LABELS = [
-  { label: '0', left: 36, top: 274 },
-  { label: '1', left: 0, top: 158 },
-  { label: '5', left: 46, top: 48 },
-  { label: '10', left: 156, top: 2 },
-  { label: '20', left: 266, top: 48 },
-  { label: '50', left: 312, top: 158 },
-  { label: '100+', left: 276, top: 274 },
+  { label: '0', left: 26, top: 204 },
+  { label: '1', left: 0, top: 118 },
+  { label: '5', left: 34, top: 36 },
+  { label: '10', left: 116, top: 0 },
+  { label: '20', left: 198, top: 36 },
+  { label: '50', left: 232, top: 118 },
+  { label: '100+', left: 206, top: 204 },
 ]
