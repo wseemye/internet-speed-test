@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { playBrickThud } from '../audio/brick'
+import { playTock } from '../audio/brick'
 import { settled, shake, step, type Body, type Pointer } from '../physics/rubble'
 import {
   FALLS,
@@ -144,7 +144,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
       )
       if (falling) {
         const drop = fall.impact.y - gaugeCentre(i).y
-        playBrickThud(fall.delay + fall.fallMs, Math.min(1, drop / 250), i)
+        playTock(fall.delay + fall.fallMs, Math.min(1, drop / 250), i)
       }
     })
   }, [shape])
@@ -180,7 +180,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
       for (const hit of step(world, active, dt)) {
         if (now - lastSound > 50) {
           lastSound = now
-          playBrickThud(0, hit.weight * 0.5, hit.index)
+          playTock(0, hit.weight * 0.5, hit.index)
         }
       }
       draw(world)
