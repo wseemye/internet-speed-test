@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 4 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 5 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -39,6 +39,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 4 · Current streak: 0
 
 ## 2026-12-04 · add design tokens and tile data from paper
 - Concept: design tokens, data-driven shapes, same tile count in every shape
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · build the tile gauge, morph and popup
+- Concept: transform transitions, stable tile identity, reduced motion, aria
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

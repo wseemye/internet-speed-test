@@ -1,0 +1,395 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light dark;
+}
+
+p,
+h1 {
+  margin: 0;
+}
+
+.page {
+  min-height: 100svh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* A fixed top offset, so the popup does not jump as its height changes between states. */
+  padding-top: clamp(0px, 8vh, 96px);
+}
+
+.popup {
+  width: 100%;
+  max-width: var(--popup-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px var(--popup-padding-inline) 40px;
+  border-radius: var(--radius-popup);
+  background: var(--bg);
+}
+
+.popup > * {
+  width: 100%;
+  max-width: 344px;
+}
+
+.popup__header {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.popup__title {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 500;
+}
+
+/* Gauge box: 344 x 290 in Paper. Everything inside is placed in that frame. */
+.gauge {
+  position: relative;
+  aspect-ratio: 344 / 290;
+}
+
+.tiles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tile {
+  transition:
+    transform 400ms ease-in-out,
+    fill 200ms ease-out;
+}
+
+.tile--empty {
+  fill: var(--tile-empty);
+}
+
+.tile--lit {
+  fill: var(--tile-lit-dark);
+}
+
+@media (prefers-color-scheme: light) {
+  .tile--lit {
+    fill: var(--tile-lit-light);
+  }
+}
+
+.tile--ring {
+  fill: var(--fg);
+}
+
+.tile--pile {
+  fill: var(--tile-dim);
+  transition-duration: 500ms;
+  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.tile--shimmer {
+  fill: var(--accent);
+  opacity: 0;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: var(--shimmer-peak);
+  }
+}
+
+.gauge__ticks,
+.gauge__readout,
+.gauge__status {
+  transition: opacity 150ms ease-out;
+}
+
+.gauge__tick {
+  position: absolute;
+  width: 32px;
+  text-align: center;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  letter-spacing: var(--tracking-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+
+.gauge__readout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36.55%; /* 106 / 290 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gauge__number {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: 500;
+  letter-spacing: var(--tracking-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.gauge__number--idle {
+  color: var(--tile-dim);
+}
+
+.gauge__unit,
+.gauge__status {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.gauge__status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 86.2%; /* 250 / 290 */
+  text-align: center;
+}
+
+/* Result and error hide the gauge text: the number fades as the tiles move. */
+.popup--done .gauge__ticks,
+.popup--done .gauge__readout,
+.popup--done .gauge__status,
+.popup--error .gauge__ticks,
+.popup--error .gauge__readout,
+.popup--error .gauge__status {
+  opacity: 0;
+}
+
+/* The face sits inside the ring: a 200 px box at (72, 45). */
+.face {
+  position: absolute;
+  left: 20.93%; /* 72 / 344 */
+  top: 15.52%; /* 45 / 290 */
+  width: 58.14%; /* 200 / 344 */
+  height: auto;
+  color: var(--fg);
+  opacity: 0;
+  animation: fade-in 200ms ease-out 400ms forwards;
+}
+
+.gauge__error {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28.97%; /* 84 / 290 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  animation: fade-in 200ms ease-out 200ms both;
+}
+
+.gauge__error-title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: 500;
+  color: var(--error);
+}
+
+.gauge__error-detail {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.panel--result {
+  animation: fade-in 250ms ease-out 450ms both;
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+}
+
+.stat {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: var(--tile-empty);
+}
+
+.stat__label {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+}
+
+.stat__value {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__pending {
+  display: flex;
+  gap: 0.4px;
+  height: var(--leading-lg);
+  align-items: center;
+}
+
+.stat__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3.2px;
+  background: var(--tile-dim);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.stat__dot:nth-child(2) { animation-delay: 100ms; }
+.stat__dot:nth-child(3) { animation-delay: 200ms; }
+.stat__dot:nth-child(4) { animation-delay: 300ms; }
+.stat__dot:nth-child(5) { animation-delay: 400ms; }
+.stat__dot:nth-child(6) { animation-delay: 500ms; }
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.result__download {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.result__number {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: 500;
+  letter-spacing: var(--tracking-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.result__unit {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.verdict__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: 500;
+}
+
+.verdict__detail {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.button {
+  height: 52px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.button--primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.button--secondary {
+  background: var(--tile-empty);
+  color: var(--fg);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: no morph, no shimmer, the final state appears directly. */
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .gauge__ticks,
+  .gauge__readout,
+  .gauge__status {
+    transition: none;
+  }
+
+  .tile--shimmer,
+  .stat__dot {
+    animation: none;
+  }
+
+  .face,
+  .gauge__error,
+  .panel--result {
+    animation: none;
+    opacity: 1;
+  }
+}

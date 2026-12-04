@@ -1,7 +1,154 @@
-function App() {
+import { FaceFeatures } from './components/FaceFeatures'
+import { Tiles, type TileShape } from './components/Tiles'
+import { TICK_LABELS, TILE_COUNT } from './design/tiles'
+import { useEasedValue } from './hooks/useEasedValue'
+import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
+import { formatMbps, litTileCount, speedToGaugePosition } from './logic/gauge'
+import { VERDICTS, pickFace } from './logic/pickFace'
+
+const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
+  offline: { title: 'No connection', detail: 'Check your network and try again' },
+  failed: { title: 'The test failed', detail: 'Something went wrong. Try again' },
+}
+
+function formatMs(ms: number | null): string | null {
+  return ms == null ? null : `${Math.round(ms)} ms`
+}
+
+function StatCard({ label, value }: { label: string; value: string | null }) {
   return (
-    <main>
-      <h1>Speed test</h1>
+    <div className="stat">
+      <span className="stat__label">{label}</span>
+      {value == null ? (
+        <span className="stat__pending" aria-label="Measuring">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="stat__dot" />
+          ))}
+        </span>
+      ) : (
+        <span className="stat__value">{value}</span>
+      )}
+    </div>
+  )
+}
+
+function App() {
+  const test = useSpeedTest()
+  const { status, result, errorKind } = test
+
+  const liveTarget = status === 'running' ? (test.liveMbps ?? 0) : 0
+  const shownMbps = useEasedValue(liveTarget)
+  const position = speedToGaugePosition(shownMbps)
+  const lit = status === 'running' ? litTileCount(position, TILE_COUNT) : 0
+  const overflow = status === 'running' && shownMbps >= 100
+
+  const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
+  const verdict = face ? VERDICTS[face] : null
+
+  const shape: TileShape = status === 'done' ? 'ring' : status === 'error' ? 'pile' : 'gauge'
+
+  let gaugeLabel = 'Speed gauge, ready to test'
+  if (status === 'running') gaugeLabel = `Testing download: ${formatMbps(shownMbps)} Mbps`
+  if (status === 'done' && result && verdict) {
+    const latency = formatMs(result.latencyMs)
+    gaugeLabel = `${verdict.label}: ${Math.round(result.downloadMbps)} Mbps download${latency ? `, ${latency} latency` : ''}.`
+  }
+  if (status === 'error' && errorKind) gaugeLabel = ERRORS[errorKind].title
+
+  const statusText =
+    status === 'running' ? (test.liveMbps == null ? 'Testing latency…' : 'Testing download…') : 'Ready'
+
+  return (
+    <main className="page">
+      <section className={`popup popup--${status}`}>
+        <header className="popup__header">
+          <h1 className="popup__title">Speed test</h1>
+        </header>
+
+        <div className="gauge" role="img" aria-label={gaugeLabel}>
+          <Tiles shape={shape} lit={lit} overflow={overflow} />
+
+          <div className="gauge__ticks" aria-hidden="true">
+            {TICK_LABELS.map((tick) => (
+              <span
+                key={tick.label}
+                className="gauge__tick"
+                style={{ left: `${(tick.left / 344) * 100}%`, top: `${(tick.top / 290) * 100}%` }}
+              >
+                {tick.label}
+              </span>
+            ))}
+          </div>
+
+          <div className="gauge__readout" aria-hidden="true">
+            <span className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}>
+              {formatMbps(status === 'running' ? shownMbps : 0)}
+            </span>
+            <span className="gauge__unit">Mbps</span>
+          </div>
+          <p className="gauge__status" aria-hidden="true">
+            {statusText}
+          </p>
+
+          {face && <FaceFeatures key={face} face={face} />}
+
+          {status === 'error' && errorKind && (
+            <div className="gauge__error">
+              <p className="gauge__error-title">{ERRORS[errorKind].title}</p>
+              <p className="gauge__error-detail">{ERRORS[errorKind].detail}</p>
+            </div>
+          )}
+        </div>
+
+        {status === 'running' && (
+          <div className="panel">
+            <div className="stats">
+              <StatCard label="Latency" value={formatMs(test.latencyMs)} />
+              <StatCard label="Jitter" value={formatMs(test.jitterMs)} />
+            </div>
+            <button type="button" className="button button--secondary" onClick={test.cancel}>
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {status === 'done' && result && verdict && (
+          <div className="panel panel--result">
+            <div className="result__download">
+              <span className="result__number">{formatMbps(result.downloadMbps)}</span>
+              <span className="result__unit">Mbps download</span>
+            </div>
+            <div className="stats">
+              <StatCard label="Latency" value={formatMs(result.latencyMs) ?? '–'} />
+              <StatCard label="Jitter" value={formatMs(result.jitterMs) ?? '–'} />
+            </div>
+            <div className="verdict">
+              <p className="verdict__title">{verdict.title}</p>
+              <p className="verdict__detail">{verdict.detail}</p>
+            </div>
+            <button type="button" className="button button--primary" onClick={test.start}>
+              Test again
+            </button>
+          </div>
+        )}
+
+        {status === 'idle' && (
+          <button type="button" className="button button--primary" onClick={test.start}>
+            Start
+          </button>
+        )}
+
+        {status === 'error' && (
+          <button type="button" className="button button--primary" onClick={test.start}>
+            Try again
+          </button>
+        )}
+
+        <p className="visually-hidden" aria-live="polite">
+          {status === 'done' && verdict ? `${gaugeLabel} ${verdict.title}` : ''}
+          {status === 'error' && errorKind ? `${ERRORS[errorKind].title}. ${ERRORS[errorKind].detail}.` : ''}
+        </p>
+      </section>
     </main>
   )
 }
