@@ -67,3 +67,108 @@ export function playTock(delayMs: number, weight: number, seed: number): void {
     tone.stop(at + decay + 0.03)
   }
 }
+
+// Ticks still waiting to play, so a new roll can cut off the old one.
+let pendingTicks: AudioScheduledSourceNode[] = []
+
+/** A tiny mechanical tick, like one notch of a counter wheel. */
+function tick(at: number, level: number): AudioScheduledSourceNode | null {
+  if (!context || !noise) return null
+  const source = context.createBufferSource()
+  source.buffer = noise
+  const band = context.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 3200
+  band.Q.value = 4
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0, at)
+  gain.gain.linearRampToValueAtTime(level, at + 0.0008)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.012)
+  source.connect(band).connect(gain).connect(context.destination)
+  source.start(at, Math.random() * 0.2, 0.02)
+  return source
+}
+
+/**
+ * Ticks for an odometer roll: `count` notches spread over `durationMs`,
+ * close together at first and further apart as the wheels slow down (the
+ * roll eases out). Any ticks left from an earlier roll are cancelled.
+ */
+export function playOdometerTicks(count: number, durationMs: number): void {
+  if (!context || context.state !== 'running') return
+  const now = context.currentTime
+  for (const source of pendingTicks) {
+    try {
+      source.stop()
+    } catch {
+      // Already played.
+    }
+  }
+  pendingTicks = []
+  for (let k = 0; k < count; k++) {
+    // The roll covers most of its distance early, so notch k passes at the
+    // time the eased progress reaches k / count.
+    const t = 1 - Math.pow(1 - k / count, 0.25)
+    const level = 0.035 * (1 - (k / count) * 0.6)
+    const source = tick(now + (t * durationMs) / 1000, level)
+    if (source) pendingTicks.push(source)
+  }
+}
+
+/** Whether the verdict is good news, bad news or neither: it colours the landing chime. */
+export type Mood = 'up' | 'down' | 'level'
+
+/**
+ * The face landing in its ring, `delayMs` from now: a soft, low thump, a
+ * light tap as it rocks back, and a quiet two-note chime whose direction
+ * follows the verdict.
+ */
+export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number): void {
+  if (!context || !noise || context.state !== 'running') return
+  const at = context.currentTime + delayMs / 1000
+
+  // Thump: low-passed noise and a short low tone. Soft, not a drum hit.
+  const source = context.createBufferSource()
+  source.buffer = noise
+  const low = context.createBiquadFilter()
+  low.type = 'lowpass'
+  low.frequency.value = 600
+  const thud = context.createGain()
+  thud.gain.setValueAtTime(0, at)
+  thud.gain.linearRampToValueAtTime(0.12, at + 0.004)
+  thud.gain.exponentialRampToValueAtTime(0.0001, at + 0.08)
+  source.connect(low).connect(thud).connect(context.destination)
+  source.start(at, 0, 0.1)
+
+  const body = context.createOscillator()
+  body.type = 'sine'
+  body.frequency.setValueAtTime(190, at)
+  body.frequency.exponentialRampToValueAtTime(120, at + 0.07)
+  const bodyGain = context.createGain()
+  bodyGain.gain.setValueAtTime(0, at)
+  bodyGain.gain.linearRampToValueAtTime(0.1, at + 0.005)
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09)
+  body.connect(bodyGain).connect(context.destination)
+  body.start(at)
+  body.stop(at + 0.1)
+
+  // Rebound: a much lighter tap as it rocks back into place.
+  tick(at + reboundMs / 1000, 0.025)
+
+  // Chime: two soft bell notes. Rising for good news, falling for bad.
+  const root = 660
+  const notes = mood === 'up' ? [root, root * 1.26] : mood === 'down' ? [root, root / 1.19] : [root]
+  notes.forEach((frequency, i) => {
+    const start = at + 0.05 + i * 0.11
+    const tone = context!.createOscillator()
+    tone.type = 'triangle'
+    tone.frequency.value = frequency
+    const gain = context!.createGain()
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(0.035, start + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5)
+    tone.connect(gain).connect(context!.destination)
+    tone.start(start)
+    tone.stop(start + 0.55)
+  })
+}

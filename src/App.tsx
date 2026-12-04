@@ -130,6 +130,7 @@ function App() {
                 <Odometer
                   value={liveTarget}
                   decimals={1}
+                  sound={status === 'running'}
                   className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
                 />
                 <span className="gauge__unit">Mbps</span>
@@ -156,7 +157,7 @@ function App() {
             {status === 'done' && result && verdict && (
               <div className="result">
                 <div className="result__download">
-                  <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
+                  <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn sound />
                   <span className="result__unit">Mbps download</span>
                 </div>
                 <div className="facts">
