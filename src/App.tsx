@@ -83,7 +83,7 @@ function App() {
   const lit = status === 'running' ? litTileCount(position, TILE_COUNT) : 0
   const overflow = status === 'running' && shownMbps >= 100
 
-  // Past 100 the card starts to break. Damage only grows during a run (a
+  // Past 120 the card starts to break. Damage only grows during a run (a
   // crack does not heal when the speed dips) and clears when the run ends.
   const [damage, setDamage] = useState(0)
   const level = status === 'running' ? overloadLevel(shownMbps) : 0

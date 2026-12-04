@@ -67,7 +67,7 @@ function reach(level: number, from: number): number {
 
 /**
  * Cracks running across the card from the end of the gauge once the speed
- * goes past 100. `level` is the overload, from 0 to 1.
+ * goes past 120. `level` is the overload, from 0 to 1.
  */
 export function Cracks({ level }: { level: number }) {
   return (

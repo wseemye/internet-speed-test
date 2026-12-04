@@ -61,19 +61,21 @@ describe('units and formatting', () => {
 })
 
 describe('overload', () => {
-  it('is zero up to 100 Mbps and full at 1000', () => {
+  it('is zero up to 120 Mbps and full at 1000', () => {
     expect(overloadLevel(50)).toBe(0)
     expect(overloadLevel(100)).toBe(0)
+    expect(overloadLevel(120)).toBe(0)
+    expect(overloadLevel(121)).toBeGreaterThan(0)
     expect(overloadLevel(1000)).toBe(1)
     expect(overloadLevel(5000)).toBe(1)
     expect(overloadLevel(Number.NaN)).toBe(0)
   })
 
   it('grows on a log scale', () => {
-    expect(overloadLevel(Math.sqrt(10) * 100)).toBeCloseTo(0.5)
+    expect(overloadLevel(Math.sqrt(120 * 1000))).toBeCloseTo(0.5)
   })
 
-  it('breaks no tiles just past 100, then more as it climbs', () => {
+  it('breaks no tiles just past 120, then more as it climbs', () => {
     expect(brokenTileCount(0.05)).toBe(0)
     expect(brokenTileCount(0.46)).toBe(4)
     expect(brokenTileCount(1)).toBe(MAX_BROKEN)

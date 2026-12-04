@@ -774,7 +774,7 @@ h1 {
   }
 }
 
-/* Overload past 100 Mbps: cracks run across the card from the 100+ tile,
+/* Overload past 120 Mbps: cracks run across the card from the 100+ tile,
    and tiles snap off the end of the arc and drop out of the card. */
 .cracks {
   position: absolute;

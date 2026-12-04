@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 38 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 39 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -277,6 +277,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 38 · Current streak: 0
 
 ## 2026-12-04 · overload cracks
 - Concept: drawing a path progressively with pathLength and stroke-dashoffset
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · cracks from 120
+- Concept: moving a threshold into one named constant
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

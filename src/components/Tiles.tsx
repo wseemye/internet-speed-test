@@ -37,7 +37,7 @@ type Props = {
   lit: number
   /** Past 100 Mbps: the last tile bumps out and a shimmer runs back. */
   overflow: boolean
-  /** Past 100 Mbps: how many tiles have snapped off the end of the arc and dropped out of the card. */
+  /** Past 120 Mbps: how many tiles have snapped off the end of the arc and dropped out of the card. */
   broken?: number
 }
 
