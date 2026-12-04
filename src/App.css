@@ -461,8 +461,10 @@ h1 {
   gap: 4px;
   padding: 8px;
   border-radius: var(--radius-control);
-  /* Solid, so overload cracks run behind the box instead of showing through. */
-  background: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  /* Frosted glass: overload cracks behind it show through, blurred. */
+  background: var(--tile-empty);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
 /* Result facts: plain rows, each value in a small box. */
@@ -649,7 +651,10 @@ h1 {
 }
 
 .button--secondary {
-  background: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  /* Frosted glass, like the stat boxes. */
+  background: var(--tile-empty);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   color: var(--fg);
 }
 
@@ -660,7 +665,7 @@ h1 {
   }
 
   .button--secondary:hover {
-    background: color-mix(in srgb, var(--fg) 20%, var(--bg));
+    background: color-mix(in srgb, var(--fg) 20%, transparent);
   }
 }
 

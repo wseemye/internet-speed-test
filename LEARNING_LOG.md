@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 41 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 42 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -298,6 +298,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 41 · Current streak: 0
 
 ## 2026-12-04 · crack sound
 - Concept: playing a sound only when a count goes up
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · glass boxes
+- Concept: backdrop-filter for frosted glass
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked
