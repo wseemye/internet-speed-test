@@ -106,3 +106,24 @@ export function step(bodies: Body[], pointer: Pointer, dt: number): Hit[] {
 export function settled(bodies: Body[]): boolean {
   return bodies.every((b) => Math.abs(b.vx) < 0.01 && Math.abs(b.vy) < 0.01)
 }
+
+/** Shakes below this, in m/s², are hand tremor, not a shake. */
+const SHAKE_THRESHOLD = 3
+/** How much of a shake reaches the tiles, px per ms for each m/s². */
+const SHAKE_GAIN = 0.035
+
+/**
+ * A device shake: every tile is thrown against the motion, a little
+ * differently each, so the heap scatters rather than sliding as one block.
+ * `ax` and `ay` are in screen directions (right and down). Returns whether it moved anything.
+ */
+export function shake(bodies: Body[], ax: number, ay: number): boolean {
+  if (Math.hypot(ax, ay) < SHAKE_THRESHOLD) return false
+  for (const b of bodies) {
+    const spread = 0.6 + Math.random() * 0.8
+    // Things in a shaken box lag behind the box, so they move against it.
+    b.vx -= ax * SHAKE_GAIN * spread
+    b.vy -= ay * SHAKE_GAIN * spread + Math.random() * 0.15
+  }
+  return true
+}

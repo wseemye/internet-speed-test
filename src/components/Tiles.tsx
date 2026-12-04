@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { playBrickThud } from '../audio/brick'
-import { settled, step, type Body, type Pointer } from '../physics/rubble'
+import { settled, shake, step, type Body, type Pointer } from '../physics/rubble'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -76,6 +76,19 @@ function restingBodies(): Body[] {
   return FALLS.map((fall) => ({ x: fall.end.x, y: fall.end.y, vx: 0, vy: 0, tilt: fall.end.tilt }))
 }
 
+type MotionPermission = { requestPermission?: () => Promise<'granted' | 'denied'> }
+
+/** Device motion in screen directions (right, down), in m/s², allowing for a turned screen. */
+function screenAcceleration(event: DeviceMotionEvent): { x: number; y: number } | null {
+  const a = event.acceleration
+  if (a?.x == null || a.y == null) return null
+  const angle = ((screen.orientation?.angle ?? 0) * Math.PI) / 180
+  // Device axes: x to the right, y up. Turn them to match the screen.
+  const x = a.x * Math.cos(angle) + a.y * Math.sin(angle)
+  const y = -a.x * Math.sin(angle) + a.y * Math.cos(angle)
+  return { x, y: -y }
+}
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
@@ -136,7 +149,8 @@ export function Tiles({ shape, lit, overflow }: Props) {
     })
   }, [shape])
 
-  // Rubble play: once the tiles have landed, the pointer (or a finger) shoves them around.
+  // Rubble play: once the tiles have landed, the pointer (or a finger) shoves
+  // them around, and shaking the phone scatters them.
   useEffect(() => {
     if (shape !== 'pile' || prefersReducedMotion()) return
     const area = svg.current?.parentElement
@@ -177,6 +191,35 @@ export function Tiles({ shape, lit, overflow }: Props) {
       frame = requestAnimationFrame(tick)
     }
 
+    const wake = (now: number) => {
+      if (!bodies.current) bodies.current = restingBodies()
+      if (!frame) {
+        last = now
+        frame = requestAnimationFrame(tick)
+      }
+    }
+
+    // Shaking the phone scatters the rubble.
+    const onMotion = (event: DeviceMotionEvent) => {
+      const now = performance.now()
+      const a = screenAcceleration(event)
+      if (now < ready || !a) return
+      if (!bodies.current) bodies.current = restingBodies()
+      if (shake(bodies.current, a.x, a.y)) wake(now)
+    }
+    // Most phones send motion right away. iPhones send it only once the person
+    // allows it, which can be asked only from a tap, so the first tap asks.
+    const Motion = window.DeviceMotionEvent as unknown as MotionPermission | undefined
+    const askForMotion = () => {
+      Motion?.requestPermission?.()
+        .then((answer) => {
+          if (answer === 'granted') window.addEventListener('devicemotion', onMotion)
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('devicemotion', onMotion)
+    if (Motion?.requestPermission) area.addEventListener('click', askForMotion, { once: true })
+
     const onMove = (event: PointerEvent) => {
       const now = performance.now()
       const matrix = svg.current?.getScreenCTM()
@@ -187,11 +230,7 @@ export function Tiles({ shape, lit, overflow }: Props) {
         ? { x: local.x, y: local.y, vx: ((local.x - pointer.x) / gap) * 16, vy: ((local.y - pointer.y) / gap) * 16 }
         : { x: local.x, y: local.y, vx: 0, vy: 0 }
       lastMove = now
-      if (!bodies.current) bodies.current = restingBodies()
-      if (!frame) {
-        last = now
-        frame = requestAnimationFrame(tick)
-      }
+      wake(now)
     }
     const onLeave = () => {
       pointer = null
@@ -204,6 +243,8 @@ export function Tiles({ shape, lit, overflow }: Props) {
       area.removeEventListener('pointermove', onMove)
       area.removeEventListener('pointerleave', onLeave)
       area.removeEventListener('pointerup', onLeave)
+      area.removeEventListener('click', askForMotion)
+      window.removeEventListener('devicemotion', onMotion)
       cancelAnimationFrame(frame)
     }
   }, [shape])

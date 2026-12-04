@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 24 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 25 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -179,6 +179,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 24 · Current streak: 0
 
 ## 2026-12-04 · push the rubble around
 - Concept: a small physics step (gravity, bounces, disc collisions)
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · shake the rubble
+- Concept: device motion events and permission prompts
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

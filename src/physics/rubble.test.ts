@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOX_HEIGHT, BOX_WIDTH, TILE_SIZE } from '../design/tiles'
-import { settled, step, type Body } from './rubble'
+import { settled, shake, step, type Body } from './rubble'
 
 const body = (x: number, y: number): Body => ({ x, y, vx: 0, vy: 0, tilt: 0 })
 
@@ -31,5 +31,12 @@ describe('rubble physics', () => {
     expect(bodies[0].x).toBeGreaterThanOrEqual(TILE_SIZE / 2)
     expect(bodies[0].x).toBeLessThanOrEqual(BOX_WIDTH - TILE_SIZE / 2)
     expect(bodies[0].y).toBeGreaterThanOrEqual(TILE_SIZE / 2)
+  })
+  it('ignores tiny motion and throws tiles against a real shake', () => {
+    const bodies = [body(100, 150), body(140, 150)]
+    expect(shake(bodies, 1, 0)).toBe(false)
+    expect(bodies[0].vx).toBe(0)
+    expect(shake(bodies, 12, 0)).toBe(true)
+    expect(bodies.every((b) => b.vx < 0)).toBe(true)
   })
 })
