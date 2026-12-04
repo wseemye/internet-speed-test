@@ -25,12 +25,45 @@ export function unlockAudio(): void {
     limiter.ratio.value = 12
     limiter.attack.value = 0.002
     limiter.release.value = 0.1
-    const volume = context.createGain()
-    volume.gain.value = LOUDNESS
-    volume.connect(limiter).connect(context.destination)
-    output = volume
+    limiter.connect(context.destination)
+    bus = limiter
+    newOutput()
+    document.addEventListener('visibilitychange', onVisibility)
   }
-  if (context.state === 'suspended') void context.resume()
+  if (context.state === 'suspended' && !document.hidden) void context.resume()
+}
+
+// The limiter everything ends in. `output` feeds it and is swapped out when
+// the page is hidden, which silences every sound already scheduled.
+let bus: AudioNode | null = null
+
+function newOutput(): void {
+  if (!context || !bus) return
+  output?.disconnect()
+  const volume = context.createGain()
+  volume.gain.value = LOUDNESS
+  volume.connect(bus)
+  output = volume
+}
+
+/**
+ * No sound while the page is out of sight: another app or tab in front, or
+ * the screen off. Sounds already queued are cut off, and the audio is
+ * paused until the page is back.
+ */
+function onVisibility(): void {
+  if (!context) return
+  if (document.hidden) {
+    newOutput()
+    void context.suspend()
+  } else {
+    void context.resume()
+  }
+}
+
+/** Whether a sound may play now: audio is unlocked, running, and the page is in view. */
+function canPlay(): boolean {
+  return !!context && !!noise && !!output && context.state === 'running' && !document.hidden
 }
 
 // Ticks still waiting to play, so a new roll can cut off the old one.
@@ -60,7 +93,7 @@ function tick(at: number, level: number): AudioScheduledSourceNode | null {
  * roll eases out). Any ticks left from an earlier roll are cancelled.
  */
 export function playOdometerTicks(count: number, durationMs: number): void {
-  if (!context || context.state !== 'running') return
+  if (!canPlay() || !context) return
   const now = context.currentTime
   for (const source of pendingTicks) {
     try {
@@ -89,7 +122,7 @@ export type Mood = 'up' | 'down' | 'level'
  * follows the verdict.
  */
 export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number): void {
-  if (!context || !noise || context.state !== 'running') return
+  if (!canPlay() || !context) return
   const at = context.currentTime + delayMs / 1000
 
   // Thump: low-passed noise and a short low tone. Soft, not a drum hit.
@@ -144,7 +177,7 @@ export function playFaceLanding(mood: Mood, delayMs: number, reboundMs: number):
  * as a crack, not a smash.
  */
 export function playCrack(seed: number): void {
-  if (!context || !noise || context.state !== 'running') return
+  if (!canPlay() || !context) return
   const now = context.currentTime
   const vary = (salt: number) => {
     const v = Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453
@@ -186,7 +219,7 @@ export function playCrack(seed: number): void {
 
 /** A tile snapping off the gauge: one small, dry snap. */
 export function playSnap(seed: number): void {
-  if (!context || !noise || context.state !== 'running') return
+  if (!canPlay() || !context) return
   const at = context.currentTime
   const source = context.createBufferSource()
   source.buffer = noise
