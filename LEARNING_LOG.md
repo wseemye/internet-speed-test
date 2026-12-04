@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 1 · Unlocked: 0 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 0 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -8,3 +8,10 @@ First-try passes: 0 · After help: 1 · Unlocked: 0 · Current streak: 0
 - Owner's answers: the script tag loads main.tsx; blank page without it; Vite fails to resolve a missing CSS import and the app crashes. Needed a hint to name the `<div id="root">` that createRoot targets.
 - Result: pass after help
 - Still fuzzy: why index.css was deleted rather than kept as a base stylesheet; the reason for moving the app to the repo root (A) was not given in their own words
+
+## 2026-12-04 · Replace the template README
+- Concept: what each npm script does (dev, build, preview)
+- Asked: dev vs build; what preview does without a build; what build produces and where
+- Owner's answers: dev is a local preview while working; preview only serves built files so needs a build first; build compiles an optimized production bundle into a folder like dist. Initially described build as a preview.
+- Result: pass after help
+- Still fuzzy: .next is Next.js, not Vite (dist here); this site is static files on a CDN, no serverless functions
