@@ -18,14 +18,12 @@ function formatMs(ms: number | null): string | null {
   return ms == null ? null : `${Math.round(ms)} ms`
 }
 
-function StatCard({ label, ms, missing }: { label: string; ms: number | null; missing?: string }) {
+function StatCard({ label, ms }: { label: string; ms: number | null }) {
   return (
     <div className="stat">
       <span className="stat__label">{label}</span>
       {ms != null ? (
         <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" rollIn />
-      ) : missing ? (
-        <span className="stat__value">{missing}</span>
       ) : (
         <span className="stat__pending" aria-label="Measuring">
           {Array.from({ length: 6 }, (_, i) => (
@@ -34,6 +32,19 @@ function StatCard({ label, ms, missing }: { label: string; ms: number | null; mi
         </span>
       )}
     </div>
+  )
+}
+
+function InlineStat({ label, ms }: { label: string; ms: number | null }) {
+  return (
+    <span className="inline-stat">
+      <span className="inline-stat__label">{label}</span>
+      {ms != null ? (
+        <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="inline-stat__value" rollIn />
+      ) : (
+        <span className="inline-stat__value">–</span>
+      )}
+    </span>
   )
 }
 
@@ -132,9 +143,9 @@ function App() {
               <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
               <span className="result__unit">Mbps download</span>
             </div>
-            <div className="stats">
-              <StatCard label="Latency" ms={result.latencyMs} missing="–" />
-              <StatCard label="Jitter" ms={result.jitterMs} missing="–" />
+            <div className="inline-stats">
+              <InlineStat label="Latency" ms={result.latencyMs} />
+              <InlineStat label="Jitter" ms={result.jitterMs} />
             </div>
             <div className="verdict">
               <p className="verdict__title">{verdict.title}</p>

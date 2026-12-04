@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 10 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 11 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -81,6 +81,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 10 · Current streak: 0
 
 ## 2026-12-04 · use solid sun and moon icons
 - Concept: SVG fill vs stroke
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · show latency and jitter inline
+- Concept: inline flex rows with pill values
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

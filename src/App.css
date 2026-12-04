@@ -363,6 +363,35 @@ h1 {
   }
 }
 
+/* Result: latency and jitter inline, each value in a small box. */
+.inline-stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.inline-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-stat__label {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.inline-stat__value {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--tile-empty);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .result__download {
   display: flex;
   flex-direction: column;
