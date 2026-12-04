@@ -21,6 +21,8 @@ h1 {
 
 .page {
   min-height: 100svh;
+  /* Rubble tiles can roam the whole screen; they never make it scroll. */
+  overflow: clip;
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -256,9 +258,27 @@ h1 {
 }
 
 /* Gauge to ring and back: tiles travel along the circle. */
-/* Rubble play: on phones, a swipe over the rubble moves tiles instead of scrolling. */
+/* Rubble play: a swipe moves tiles instead of scrolling. On phones the tiles
+   roam the whole screen, so the whole card takes swipes and the tiles pass
+   behind the buttons, which stay tappable. */
 .popup--error .gauge {
   touch-action: none;
+}
+
+.tiles {
+  pointer-events: none;
+}
+
+.popup__header,
+.popup__actions {
+  position: relative;
+  z-index: 1;
+}
+
+@media not ((min-width: 600px) and (min-height: 560px)) {
+  .popup--error {
+    touch-action: none;
+  }
 }
 
 .tile--morph {

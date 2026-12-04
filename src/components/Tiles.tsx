@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { playTock } from '../audio/brick'
-import { settled, shake, step, type Body, type Pointer } from '../physics/rubble'
+import { BOX_BOUNDS, settled, shake, step, type Body, type Bounds, type Pointer } from '../physics/rubble'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -72,6 +72,32 @@ function fallKeyframes(index: number): { keyframes: Keyframe[]; duration: number
 /** When the last tile of the fall has landed, in ms from the start of the fall. */
 const LAST_LANDING = Math.max(...FALLS.map((fall, i) => fall.delay + fallKeyframes(i).duration))
 
+/** Phones use the whole screen for the rubble; the desktop card keeps it inside the gauge. */
+function isPhone(): boolean {
+  return !window.matchMedia?.('(min-width: 600px) and (min-height: 560px)').matches
+}
+
+/** Tiles where they sit on the gauge, about to drop. */
+function gaugeBodies(): Body[] {
+  return FALLS.map((fall, i) => {
+    const { x, y } = gaugeCentre(i)
+    return { x, y, vx: (Math.random() - 0.5) * 0.05, vy: -Math.random() * 0.05, tilt: fall.startTilt }
+  })
+}
+
+/** The visible screen, in the gauge box's own units, so tiles can roam all of it. */
+function screenBounds(svg: SVGSVGElement): Bounds {
+  const box = svg.getBoundingClientRect()
+  const scale = box.width / BOX_WIDTH || 1
+  const r = TILE_SIZE / 2
+  return {
+    left: -box.left / scale + r,
+    right: (window.innerWidth - box.left) / scale - r,
+    top: -box.top / scale + r,
+    floor: (window.innerHeight - box.top) / scale - r - 8,
+  }
+}
+
 function restingBodies(): Body[] {
   return FALLS.map((fall) => ({ x: fall.end.x, y: fall.end.y, vx: 0, vy: 0, tilt: fall.end.tilt }))
 }
@@ -123,6 +149,8 @@ export function Tiles({ shape, lit, overflow }: Props) {
     running.current.forEach((animation) => animation.cancel())
     running.current = []
     if (prefersReducedMotion()) return
+    // On phones the physics world drops the tiles itself, all the way down the screen.
+    if (falling && isPhone()) return
 
     const moved = rising ? bodies.current : null
     bodies.current = null
@@ -150,18 +178,24 @@ export function Tiles({ shape, lit, overflow }: Props) {
   }, [shape])
 
   // Rubble play: once the tiles have landed, the pointer (or a finger) shoves
-  // them around, and shaking the phone scatters them.
-  useEffect(() => {
+  // them around, and shaking the phone scatters them. On phones the tiles fall
+  // to the bottom of the screen and can be pushed anywhere on it.
+  useLayoutEffect(() => {
     if (shape !== 'pile' || prefersReducedMotion()) return
     const area = svg.current?.parentElement
-    if (!area) return
+    const canvas = svg.current
+    if (!area || !canvas) return
+    const phone = isPhone()
+    const bounds = () => (phone ? screenBounds(canvas) : BOX_BOUNDS)
+    // Pointer events come from the whole screen on phones, the gauge on desktop.
+    const target: EventTarget = phone ? window : area
 
     let pointer: Pointer = null
     let lastMove = 0
     let frame = 0
     let last = 0
     let lastSound = 0
-    const ready = performance.now() + LAST_LANDING
+    const ready = phone ? 0 : performance.now() + LAST_LANDING
 
     const draw = (world: Body[]) => {
       world.forEach((b, i) => {
@@ -177,8 +211,8 @@ export function Tiles({ shape, lit, overflow }: Props) {
       last = now
       // The pointer counts only while it is moving.
       const active = pointer && now - lastMove < 80 ? pointer : null
-      for (const hit of step(world, active, dt)) {
-        if (now - lastSound > 50) {
+      for (const hit of step(world, active, dt, bounds())) {
+        if (now - lastSound > 30) {
           lastSound = now
           playTock(0, hit.weight * 0.5, hit.index)
         }
@@ -236,13 +270,24 @@ export function Tiles({ shape, lit, overflow }: Props) {
       pointer = null
     }
 
-    area.addEventListener('pointermove', onMove)
-    area.addEventListener('pointerleave', onLeave)
-    area.addEventListener('pointerup', onLeave)
+    const moveListener = onMove as EventListener
+    target.addEventListener('pointermove', moveListener)
+    target.addEventListener('pointerleave', onLeave)
+    target.addEventListener('pointerup', onLeave)
+    target.addEventListener('pointercancel', onLeave)
+
+    // Phones: drop the tiles from the gauge right away, before the first paint.
+    if (phone) {
+      bodies.current = gaugeBodies()
+      draw(bodies.current)
+      wake(performance.now())
+    }
+
     return () => {
-      area.removeEventListener('pointermove', onMove)
-      area.removeEventListener('pointerleave', onLeave)
-      area.removeEventListener('pointerup', onLeave)
+      target.removeEventListener('pointermove', moveListener)
+      target.removeEventListener('pointerleave', onLeave)
+      target.removeEventListener('pointerup', onLeave)
+      target.removeEventListener('pointercancel', onLeave)
       area.removeEventListener('click', askForMotion)
       window.removeEventListener('devicemotion', onMotion)
       cancelAnimationFrame(frame)

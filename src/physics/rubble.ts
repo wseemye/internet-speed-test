@@ -8,7 +8,12 @@ export type Body = { x: number; y: number; vx: number; vy: number; tilt: number 
 export type Pointer = { x: number; y: number; vx: number; vy: number } | null
 
 const R = TILE_SIZE / 2
-const FLOOR = BOX_HEIGHT - R - 4
+
+/** The walls of the world, in gauge box px. Tile centres stay inside. */
+export type Bounds = { left: number; right: number; top: number; floor: number }
+
+/** The gauge box itself: the desktop card's rubble stays in here. */
+export const BOX_BOUNDS: Bounds = { left: R, right: BOX_WIDTH - R, top: R, floor: BOX_HEIGHT - R - 4 }
 const GRAVITY = 0.0011 // same pull as the fall
 const AIR = 0.999 // per ms
 const FLOOR_FRICTION = 0.985 // per ms while touching the floor
@@ -22,7 +27,8 @@ const MAX_SPEED = 1.2 // px per ms
 export type Hit = { index: number; weight: number }
 
 /** Moves the world on by `dt` ms. Returns the hard landings, for sound. */
-export function step(bodies: Body[], pointer: Pointer, dt: number): Hit[] {
+export function step(bodies: Body[], pointer: Pointer, dt: number, bounds: Bounds = BOX_BOUNDS): Hit[] {
+  const { left, right, top, floor } = bounds
   const hits: Hit[] = []
   for (const b of bodies) {
     if (pointer) {
@@ -51,19 +57,19 @@ export function step(bodies: Body[], pointer: Pointer, dt: number): Hit[] {
     // Rolling: tiles turn as they slide.
     b.tilt += b.vx * dt * 1.5
 
-    if (b.y > FLOOR) {
+    if (b.y > floor) {
       if (b.vy > 0.25) hits.push({ index: bodies.indexOf(b), weight: Math.min(1, b.vy / 0.9) })
-      b.y = FLOOR
+      b.y = floor
       b.vy = -b.vy * BOUNCE
       if (Math.abs(b.vy) < 0.02) b.vy = 0
       b.vx *= Math.pow(FLOOR_FRICTION, dt)
     }
-    if (b.y < R) {
-      b.y = R
+    if (b.y < top) {
+      b.y = top
       b.vy = Math.abs(b.vy) * BOUNCE
     }
-    if (b.x < R || b.x > BOX_WIDTH - R) {
-      b.x = Math.min(BOX_WIDTH - R, Math.max(R, b.x))
+    if (b.x < left || b.x > right) {
+      b.x = Math.min(right, Math.max(left, b.x))
       b.vx = -b.vx * BOUNCE
     }
   }
@@ -96,8 +102,8 @@ export function step(bodies: Body[], pointer: Pointer, dt: number): Hit[] {
   }
   // Keep everything inside after the pushes.
   for (const b of bodies) {
-    b.x = Math.min(BOX_WIDTH - R, Math.max(R, b.x))
-    b.y = Math.min(FLOOR, Math.max(R, b.y))
+    b.x = Math.min(right, Math.max(left, b.x))
+    b.y = Math.min(floor, Math.max(top, b.y))
   }
   return hits
 }
