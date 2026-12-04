@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 1 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 2 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -21,4 +21,11 @@ First-try passes: 0 · After help: 2 · Unlocked: 1 · Current streak: 0
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked (owner chose option A on instinct)
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · add face and gauge logic with tests
+- Concept: pure functions, boundary values, piecewise gauge mapping
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
 - Still fuzzy: not reviewed
