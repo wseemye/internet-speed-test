@@ -144,8 +144,8 @@ export const TILE_COLORS_LIGHT = [
   '#3DC21E', '#30C01F', '#22BD20', '#21BB2C', '#22B83A',
 ]
 
-/** Tick labels around the gauge, as placed in Paper (top-left of a 32 px wide label). */
-export const TICK_LABELS = [
+/** Tick labels around the gauge, as placed in Paper (top-left of a 32 px wide label, 12 px tall). */
+const PAPER_TICKS = [
   { label: '0', left: 26, top: 204 },
   { label: '1', left: 0, top: 118 },
   { label: '5', left: 34, top: 36 },
@@ -154,3 +154,13 @@ export const TICK_LABELS = [
   { label: '50', left: 232, top: 118 },
   { label: '100+', left: 206, top: 204 },
 ]
+
+/** How far each label is pushed out from the gauge centre, so it clears the tiles. */
+const TICK_GAP = 7
+
+export const TICK_LABELS = PAPER_TICKS.map(({ label, left, top }) => {
+  const dx = left + 16 - GAUGE.cx
+  const dy = top + 6 - GAUGE.cy
+  const length = Math.hypot(dx, dy)
+  return { label, left: left + (dx / length) * TICK_GAP, top: top + (dy / length) * TICK_GAP }
+})
