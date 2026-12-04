@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 31 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 32 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -228,6 +228,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 31 · Current streak: 0
 
 ## 2026-12-04 · lower, louder sounds
 - Concept: master gain and a limiter on an audio bus
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · tilt moves the rubble
+- Concept: device orientation to a gravity vector
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

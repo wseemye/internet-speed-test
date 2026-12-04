@@ -23,11 +23,21 @@ const SHOVE = 0.006 // push per ms at the pointer's centre
 const CARRY = 0.6 // share of the pointer's own speed passed on
 const MAX_SPEED = 1.2 // px per ms
 
+/** Which way is down, as a fraction of full gravity on each screen axis. */
+export type Gravity = { x: number; y: number }
+export const DOWN: Gravity = { x: 0, y: 1 }
+
 /** One impact strong enough to hear: which tile, and how hard (0 to 1). */
 export type Hit = { index: number; weight: number }
 
 /** Moves the world on by `dt` ms. Returns the hard landings, for sound. */
-export function step(bodies: Body[], pointer: Pointer, dt: number, bounds: Bounds = BOX_BOUNDS): Hit[] {
+export function step(
+  bodies: Body[],
+  pointer: Pointer,
+  dt: number,
+  bounds: Bounds = BOX_BOUNDS,
+  gravity: Gravity = DOWN,
+): Hit[] {
   const { left, right, top, floor } = bounds
   const hits: Hit[] = []
   for (const b of bodies) {
@@ -43,7 +53,8 @@ export function step(bodies: Body[], pointer: Pointer, dt: number, bounds: Bound
         b.vy += ny * push + pointer.vy * CARRY * (1 - d / REACH) * (dt / 16) - push * 0.5
       }
     }
-    b.vy += GRAVITY * dt
+    b.vx += GRAVITY * gravity.x * dt
+    b.vy += GRAVITY * gravity.y * dt
     const air = Math.pow(AIR, dt)
     b.vx *= air
     b.vy *= air
@@ -57,20 +68,38 @@ export function step(bodies: Body[], pointer: Pointer, dt: number, bounds: Bound
     // Rolling: tiles turn as they slide.
     b.tilt += b.vx * dt * 1.5
 
+    // Every edge is a floor if gravity points at it: tiles land, bounce a
+    // little and slide to a stop along it.
+    const index = bodies.indexOf(b)
+    const landed = (speed: number) => {
+      if (speed > 0.25) hits.push({ index, weight: Math.min(1, speed / 0.9) })
+    }
+    const slide = Math.pow(FLOOR_FRICTION, dt)
     if (b.y > floor) {
-      if (b.vy > 0.25) hits.push({ index: bodies.indexOf(b), weight: Math.min(1, b.vy / 0.9) })
+      landed(b.vy)
       b.y = floor
       b.vy = -b.vy * BOUNCE
       if (Math.abs(b.vy) < 0.02) b.vy = 0
-      b.vx *= Math.pow(FLOOR_FRICTION, dt)
-    }
-    if (b.y < top) {
+      b.vx *= slide
+    } else if (b.y < top) {
+      landed(-b.vy)
       b.y = top
-      b.vy = Math.abs(b.vy) * BOUNCE
+      b.vy = -b.vy * BOUNCE
+      if (Math.abs(b.vy) < 0.02) b.vy = 0
+      b.vx *= slide
     }
-    if (b.x < left || b.x > right) {
-      b.x = Math.min(right, Math.max(left, b.x))
+    if (b.x > right) {
+      landed(b.vx)
+      b.x = right
       b.vx = -b.vx * BOUNCE
+      if (Math.abs(b.vx) < 0.02) b.vx = 0
+      b.vy *= slide
+    } else if (b.x < left) {
+      landed(-b.vx)
+      b.x = left
+      b.vx = -b.vx * BOUNCE
+      if (Math.abs(b.vx) < 0.02) b.vx = 0
+      b.vy *= slide
     }
   }
 
@@ -106,6 +135,31 @@ export function step(bodies: Body[], pointer: Pointer, dt: number, bounds: Bound
     b.y = Math.min(floor, Math.max(top, b.y))
   }
   return hits
+}
+
+/**
+ * Gravity on screen from how the phone is held (DeviceOrientationEvent beta
+ * and gamma, in degrees, plus the screen's rotation). Upright is straight
+ * down; tilting sends things sideways; lying flat leaves little pull in the
+ * screen's plane. `sensitivity` above 1 makes small tilts count for more.
+ */
+export function gravityFromTilt(beta: number, gamma: number, screenAngle: number, sensitivity = 1.8): Gravity {
+  const rad = Math.PI / 180
+  // In the phone's own portrait frame: x to the right, y down the screen.
+  const px = Math.sin(gamma * rad) * Math.cos(beta * rad)
+  const py = Math.sin(beta * rad)
+  // When the screen is turned, its axes are turned against the phone's.
+  const a = screenAngle * rad
+  let x = px * Math.cos(a) + py * Math.sin(a)
+  let y = -px * Math.sin(a) + py * Math.cos(a)
+  x *= sensitivity
+  y *= sensitivity
+  const size = Math.hypot(x, y)
+  if (size > 1) {
+    x /= size
+    y /= size
+  }
+  return { x, y }
 }
 
 /** True once nothing is moving enough to see. */

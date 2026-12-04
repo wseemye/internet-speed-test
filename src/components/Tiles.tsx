@@ -1,6 +1,17 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { playTock } from '../audio/brick'
-import { BOX_BOUNDS, settled, shake, step, type Body, type Bounds, type Pointer } from '../physics/rubble'
+import {
+  BOX_BOUNDS,
+  DOWN,
+  gravityFromTilt,
+  settled,
+  shake,
+  step,
+  type Body,
+  type Bounds,
+  type Gravity,
+  type Pointer,
+} from '../physics/rubble'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -85,16 +96,22 @@ function gaugeBodies(): Body[] {
   })
 }
 
-/** The visible screen, in the gauge box's own units, so tiles can roam all of it. */
+/**
+ * The space between the header and the buttons, edge to edge, in the gauge
+ * box's own units, so tiles can roam all of it on a phone.
+ */
 function screenBounds(svg: SVGSVGElement): Bounds {
   const box = svg.getBoundingClientRect()
   const scale = box.width / BOX_WIDTH || 1
   const r = TILE_SIZE / 2
+  const card = svg.closest('.popup')
+  const ceiling = card?.querySelector('.popup__header')?.getBoundingClientRect().bottom ?? 0
+  const ground = card?.querySelector('.popup__actions')?.getBoundingClientRect().top ?? window.innerHeight
   return {
     left: -box.left / scale + r,
     right: (window.innerWidth - box.left) / scale - r,
-    top: -box.top / scale + r,
-    floor: (window.innerHeight - box.top) / scale - r - 8,
+    top: (ceiling + 8 - box.top) / scale + r,
+    floor: (ground - 8 - box.top) / scale - r,
   }
 }
 
@@ -211,13 +228,14 @@ export function Tiles({ shape, lit, overflow }: Props) {
       last = now
       // The pointer counts only while it is moving.
       const active = pointer && now - lastMove < 80 ? pointer : null
-      for (const hit of step(world, active, dt, bounds())) {
+      for (const hit of step(world, active, dt, bounds(), gravity)) {
         if (now - lastSound > 30) {
           lastSound = now
           playTock(0, hit.weight * 0.5, hit.index)
         }
       }
       draw(world)
+      // Keep running while tilted: gravity sideways means tiles may still slide.
       if (settled(world) && !active) {
         frame = 0
         return
@@ -241,18 +259,37 @@ export function Tiles({ shape, lit, overflow }: Props) {
       if (!bodies.current) bodies.current = restingBodies()
       if (shake(bodies.current, a.x, a.y)) wake(now)
     }
+    // Tilting the phone turns gravity, so tiles pour toward the low side.
+    let gravity: Gravity = DOWN
+    const onTilt = (event: DeviceOrientationEvent) => {
+      if (!phone || event.beta == null || event.gamma == null) return
+      const next = gravityFromTilt(event.beta, event.gamma, screen.orientation?.angle ?? 0)
+      const turned = Math.hypot(next.x - gravity.x, next.y - gravity.y) > 0.03
+      gravity = next
+      if (turned && performance.now() >= ready) wake(performance.now())
+    }
+
     // Most phones send motion right away. iPhones send it only once the person
     // allows it, which can be asked only from a tap, so the first tap asks.
     const Motion = window.DeviceMotionEvent as unknown as MotionPermission | undefined
+    const Orientation = window.DeviceOrientationEvent as unknown as MotionPermission | undefined
     const askForMotion = () => {
       Motion?.requestPermission?.()
         .then((answer) => {
           if (answer === 'granted') window.addEventListener('devicemotion', onMotion)
         })
         .catch(() => {})
+      Orientation?.requestPermission?.()
+        .then((answer) => {
+          if (answer === 'granted') window.addEventListener('deviceorientation', onTilt)
+        })
+        .catch(() => {})
     }
     window.addEventListener('devicemotion', onMotion)
-    if (Motion?.requestPermission) area.addEventListener('click', askForMotion, { once: true })
+    window.addEventListener('deviceorientation', onTilt)
+    if (Motion?.requestPermission || Orientation?.requestPermission) {
+      target.addEventListener('click', askForMotion, { once: true })
+    }
 
     const onMove = (event: PointerEvent) => {
       const now = performance.now()
@@ -288,8 +325,9 @@ export function Tiles({ shape, lit, overflow }: Props) {
       target.removeEventListener('pointerleave', onLeave)
       target.removeEventListener('pointerup', onLeave)
       target.removeEventListener('pointercancel', onLeave)
-      area.removeEventListener('click', askForMotion)
+      target.removeEventListener('click', askForMotion)
       window.removeEventListener('devicemotion', onMotion)
+      window.removeEventListener('deviceorientation', onTilt)
       cancelAnimationFrame(frame)
     }
   }, [shape])
