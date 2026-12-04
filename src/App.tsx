@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { unlockAudio } from './audio/brick'
 import { FaceFeatures } from './components/FaceFeatures'
+import { MiniFace } from './components/MiniFace'
 import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
@@ -80,6 +81,10 @@ function App() {
   const lit = status === 'running' ? litTileCount(position, TILE_COUNT) : 0
   const overflow = status === 'running' && shownMbps >= 100
 
+  // The small live face follows the gauge, with the same rules as the verdict.
+  const liveFace =
+    status === 'running' && test.liveMbps != null ? pickFace({ downloadMbps: shownMbps, jitterMs: test.jitterMs }) : null
+
   const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
   const verdict = face ? VERDICTS[face] : null
 
@@ -121,6 +126,12 @@ function App() {
                 </span>
               ))}
             </div>
+
+            {liveFace && (
+              <div className="gauge__face" aria-hidden="true">
+                <MiniFace face={liveFace} />
+              </div>
+            )}
 
             <div className="gauge__readout" aria-hidden="true">
               <Odometer
