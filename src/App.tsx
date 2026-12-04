@@ -1,3 +1,4 @@
+import { unlockAudio } from './audio/brick'
 import { FaceFeatures } from './components/FaceFeatures'
 import { Odometer } from './components/Odometer'
 import { Tiles, type TileShape } from './components/Tiles'
@@ -16,23 +17,12 @@ function formatMs(ms: number | null): string | null {
   return ms == null ? null : `${Math.round(ms)} ms`
 }
 
-/** A number that rolls up from 0 on the odometer when it first appears. */
-function RollingNumber({ value, decimals, suffix, className }: {
-  value: number
-  decimals: number
-  suffix?: string
-  className?: string
-}) {
-  const shown = useEasedValue(value, 0)
-  return <Odometer value={shown} decimals={decimals} suffix={suffix} className={className} />
-}
-
 function StatCard({ label, ms, missing }: { label: string; ms: number | null; missing?: string }) {
   return (
     <div className="stat">
       <span className="stat__label">{label}</span>
       {ms != null ? (
-        <RollingNumber value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" />
+        <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" rollIn />
       ) : missing ? (
         <span className="stat__value">{missing}</span>
       ) : (
@@ -49,6 +39,12 @@ function StatCard({ label, ms, missing }: { label: string; ms: number | null; mi
 function App() {
   const test = useSpeedTest()
   const { status, result, errorKind } = test
+
+  // Every way into a test goes through a click, which is when sound can be unlocked.
+  const start = () => {
+    unlockAudio()
+    test.start()
+  }
 
   const liveTarget = status === 'running' ? (test.liveMbps ?? 0) : 0
   const shownMbps = useEasedValue(liveTarget)
@@ -96,7 +92,7 @@ function App() {
 
           <div className="gauge__readout" aria-hidden="true">
             <Odometer
-              value={status === 'running' ? shownMbps : 0}
+              value={liveTarget}
               decimals={1}
               className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
             />
@@ -131,7 +127,7 @@ function App() {
         {status === 'done' && result && verdict && (
           <div className="panel panel--result">
             <div className="result__download">
-              <RollingNumber value={result.downloadMbps} decimals={1} className="result__number" />
+              <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
               <span className="result__unit">Mbps download</span>
             </div>
             <div className="stats">
@@ -142,20 +138,20 @@ function App() {
               <p className="verdict__title">{verdict.title}</p>
               <p className="verdict__detail">{verdict.detail}</p>
             </div>
-            <button type="button" className="button button--primary" onClick={test.start}>
+            <button type="button" className="button button--primary" onClick={start}>
               Test again
             </button>
           </div>
         )}
 
         {status === 'idle' && (
-          <button type="button" className="button button--primary" onClick={test.start}>
+          <button type="button" className="button button--primary" onClick={start}>
             Start
           </button>
         )}
 
         {status === 'error' && (
-          <button type="button" className="button button--primary" onClick={test.start}>
+          <button type="button" className="button button--primary" onClick={start}>
             Try again
           </button>
         )}

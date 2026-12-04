@@ -36,55 +36,96 @@ export function ringPlacement(index: number): TilePlacement {
   return { cx: RING.cx, cy: RING.cy, angle: RING.start + RING.step * index, r: RING.r, scale: 1 }
 }
 
-/** Offline state: tiles drop into a loose pile at the bottom. [centre x, centre y, tilt]. */
-const PILE: [number, number, number][] = [
-  [81.5, 275.3, 1.8],
-  [98.7, 276.1, -1.6],
-  [116.7, 276.0, -5.6],
-  [135.8, 275.1, -4.9],
-  [153.8, 276.7, -4.5],
-  [171.2, 276.3, 5.4],
-  [190.2, 275.8, 5.7],
-  [206.6, 276.7, -2.5],
-  [224.9, 275.2, -2.3],
-  [244.9, 275.4, 1.0],
-  [262.4, 275.7, 0.6],
-  [96.1, 258.9, 5.8],
-  [115.2, 259.1, 2.7],
-  [133.2, 259.1, 9.4],
-  [152.0, 259.0, 2.4],
-  [169.5, 260.3, 7.3],
-  [186.7, 260.5, -12.2],
-  [205.1, 260.0, -11.1],
-  [223.3, 258.6, 5.4],
-  [242.2, 259.6, 12.0],
-  [117.5, 243.2, 2.6],
-  [134.8, 243.7, 14.2],
-  [152.8, 243.3, -14.1],
-  [171.5, 243.3, 15.8],
-  [189.8, 242.6, -3.7],
-  [207.4, 242.0, -1.2],
-  [223.9, 242.2, -14.1],
-  [136.5, 226.0, -3.5],
-  [156.7, 225.7, -1.6],
-  [173.8, 227.3, 10.2],
-  [192.7, 226.1, -2.7],
-  [209.2, 227.3, 14.6],
-  [150.9, 209.5, -8.5],
-  [169.9, 210.2, -7.6],
-  [186.4, 209.8, -4.2],
-  [164.8, 193.9, 0.5],
-  [181.8, 193.9, -14.3],
-]
+/** Where a gauge tile's centre sits, in box px. */
+export function gaugeCentre(index: number): { x: number; y: number } {
+  const radians = ((GAUGE.start + GAUGE.step * index) * Math.PI) / 180
+  return { x: GAUGE.cx + GAUGE.r * Math.sin(radians), y: GAUGE.cy - GAUGE.r * Math.cos(radians) }
+}
+
+/** One tile's fall into the rubble. Times in ms, positions in box px. */
+export type Fall = {
+  delay: number
+  fallMs: number // straight down until it hits the floor or another tile
+  slideMs: number // then tumbles sideways off the pile, if the spot is not stable
+  startTilt: number
+  impact: { x: number; y: number }
+  end: { x: number; y: number; tilt: number }
+}
+
+/** Floor of the rubble: the centre line of the bottom row of tiles. */
+const FLOOR_Y = BOX_HEIGHT - TILE_SIZE / 2 - 6
+const GRAVITY = 0.0014 // px per ms squared: a 250 px drop takes about 600 ms
+const SLIDE_STEP = TILE_SIZE
+const SETTLE_DROP = TILE_SIZE / 2
+
+// Fixed pseudo-random numbers, so the rubble is the same every time.
+function noise(i: number, salt: number): number {
+  const v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
+  return v - Math.floor(v)
+}
+
+/**
+ * Drops every tile straight down from its place on the gauge and stacks
+ * them where they land. A tile that lands on an unstable spot slides toward
+ * the lower side, so the rubble forms a natural heap.
+ */
+function planFalls(): Fall[] {
+  const tiles = Array.from({ length: TILE_COUNT }, (_, i) => {
+    const { x, y } = gaugeCentre(i)
+    const delay = Math.round(noise(i, 1) * 140)
+    return { i, x, y, delay, arrival: delay + Math.sqrt((2 * (FLOOR_Y - y)) / GRAVITY) }
+  })
+  // Tiles that would reach the floor first land first and support the rest.
+  tiles.sort((a, b) => a.arrival - b.arrival)
+
+  const landed: { x: number; y: number }[] = []
+  const supportAt = (x: number) =>
+    landed.reduce((top, t) => (Math.abs(t.x - x) < TILE_SIZE - 1 ? Math.min(top, t.y - TILE_SIZE) : top), FLOOR_Y)
+
+  const falls: Fall[] = new Array(TILE_COUNT)
+  for (const tile of tiles) {
+    const startX = tile.x + (noise(tile.i, 2) - 0.5) * 2
+    const impactY = Math.max(tile.y, supportAt(startX))
+    let x = startX
+    let y = impactY
+    for (let step = 0; step < 10; step++) {
+      const left = supportAt(x - SLIDE_STEP)
+      const right = supportAt(x + SLIDE_STEP)
+      const lower = Math.max(left, right)
+      if (lower < y + SETTLE_DROP) break
+      const next = Math.min(BOX_WIDTH - TILE_SIZE, Math.max(TILE_SIZE, left >= right ? x - SLIDE_STEP : x + SLIDE_STEP))
+      if (next === x) break
+      x = next
+      y = supportAt(x)
+    }
+    landed.push({ x, y })
+
+    const angle = GAUGE.start + GAUGE.step * tile.i
+    // A rounded square looks the same every 90 degrees, so start from the nearest upright turn.
+    const startTilt = ((((angle + 45) % 90) + 90) % 90) - 45
+    const slid = Math.hypot(x - startX, y - impactY)
+    falls[tile.i] = {
+      delay: tile.delay,
+      fallMs: Math.max(120, Math.round(Math.sqrt((2 * (impactY - tile.y)) / GRAVITY))),
+      slideMs: slid > 0.5 ? Math.round(90 + slid * 3) : 0,
+      startTilt,
+      impact: { x: startX, y: impactY },
+      end: { x, y, tilt: Math.round((noise(tile.i, 3) - 0.5) * 30) },
+    }
+  }
+  return falls
+}
+
+export const FALLS = planFalls()
 
 export function pilePlacement(index: number): TilePlacement {
-  const [x, y, tilt] = PILE[index]
-  return { cx: x, cy: y, angle: tilt, r: 0, scale: 1 }
+  const { end } = FALLS[index]
+  return { cx: end.x, cy: end.y, angle: end.tilt, r: 0, scale: 1 }
 }
 
 export const gaugeShape = Array.from({ length: TILE_COUNT }, (_, i) => gaugePlacement(i))
 export const ringShape = Array.from({ length: TILE_COUNT }, (_, i) => ringPlacement(i))
-export const pileShape = PILE.map((_, i) => pilePlacement(i))
+export const pileShape = Array.from({ length: TILE_COUNT }, (_, i) => pilePlacement(i))
 
 /** Lit tile colours by position: red, orange, yellow, green. */
 export const TILE_COLORS_DARK = [

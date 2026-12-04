@@ -9,12 +9,11 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Eases a noisy live value toward its target every frame, so the gauge
- * glides instead of jumping. `initial` lets a value roll in from somewhere else,
- * such as 0. With reduced motion it follows the target directly.
+ * glides instead of jumping. With reduced motion it follows the target directly.
  */
-export function useEasedValue(target: number, initial: number = target): number {
-  const [shown, setShown] = useState(initial)
-  const shownRef = useRef(initial)
+export function useEasedValue(target: number): number {
+  const [shown, setShown] = useState(target)
+  const shownRef = useRef(target)
 
   const reduced = prefersReducedMotion()
 

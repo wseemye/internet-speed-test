@@ -59,8 +59,31 @@ h1 {
 
 /* Gauge box: 344 x 290 in Paper. Everything inside is placed in that frame. */
 .gauge {
+  --face-scale: 1;
   position: relative;
   aspect-ratio: 344 / 290;
+  transform-origin: 50% 0;
+  transition:
+    transform 400ms ease-in-out,
+    margin-bottom 400ms ease-in-out;
+}
+
+/* The result shrinks the face (20%, or 40% on shorter screens) so the whole
+   result fits in one viewport. The negative margin gives back the freed space. */
+.popup--done .gauge {
+  --face-scale: 0.8;
+  transform: scale(var(--face-scale));
+  margin-bottom: calc((var(--face-scale) - 1) * 290 / 344 * 100%);
+}
+
+@media (max-height: 860px) {
+  .page {
+    padding-top: 0;
+  }
+
+  .popup--done .gauge {
+    --face-scale: 0.6;
+  }
 }
 
 .tiles {
@@ -72,6 +95,11 @@ h1 {
 }
 
 .tile {
+  transition: fill 200ms ease-out;
+}
+
+/* Gauge to ring and back: tiles travel along the circle. */
+.tile--morph {
   transition:
     transform 400ms ease-in-out,
     fill 200ms ease-out;
@@ -97,8 +125,6 @@ h1 {
 
 .tile--pile {
   fill: var(--tile-dim);
-  transition-duration: 500ms;
-  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
 }
 
 .tile--shimmer {
@@ -204,7 +230,8 @@ h1 {
   align-items: center;
   gap: 8px;
   text-align: center;
-  animation: fade-in 200ms ease-out 200ms both;
+  /* After the tiles have landed. */
+  animation: fade-in 250ms ease-out 700ms both;
 }
 
 .gauge__error-title {
@@ -381,7 +408,8 @@ h1 {
 
 .odometer__strip {
   display: block;
-  will-change: transform;
+  /* A long, soft settle: fast to start, then easing gently into place. */
+  transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .odometer__digit {
@@ -405,6 +433,7 @@ h1 {
 /* Reduced motion: no morph, no shimmer, the final state appears directly. */
 @media (prefers-reduced-motion: reduce) {
   .tile,
+  .gauge,
   .gauge__ticks,
   .gauge__readout,
   .gauge__status {
@@ -414,6 +443,10 @@ h1 {
   .tile--shimmer,
   .stat__dot {
     animation: none;
+  }
+
+  .odometer__strip {
+    transition: none;
   }
 
   .face,
