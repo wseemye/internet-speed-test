@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 25 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 27 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -186,6 +186,20 @@ First-try passes: 0 · After help: 2 · Unlocked: 25 · Current streak: 0
 
 ## 2026-12-04 · shake the rubble
 - Concept: device motion events and permission prompts
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · smooth card height
+- Concept: measuring content with ResizeObserver to animate height
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · button hover states
+- Concept: hover media query and color-mix
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

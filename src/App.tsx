@@ -5,6 +5,7 @@ import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
 import { BOX_HEIGHT, BOX_WIDTH, TICK_LABELS, TILE_COUNT } from './design/tiles'
+import { useCardHeight } from './hooks/useCardHeight'
 import { useCountdown } from './hooks/useCountdown'
 import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
@@ -85,6 +86,7 @@ function App() {
   const verdict = face ? VERDICTS[face] : null
 
   const server = useServer(status === 'running')
+  const [measureCard, cardHeight] = useCardHeight<HTMLDivElement>()
   const timeLeft = useCountdown(status === 'running' ? test.remaining : null)
   const shape: TileShape = status === 'done' ? 'ring' : status === 'error' ? 'pile' : 'gauge'
 
@@ -101,132 +103,134 @@ function App() {
 
   return (
     <main className="page">
-      <section className={`popup popup--${status}`}>
-        <header className="popup__header">
-          <h1 className="popup__title">Speed test</h1>
-          <ThemeToggle />
-        </header>
+      <section className={`popup popup--${status}`} style={{ height: cardHeight }}>
+        <div className="popup__inner" ref={measureCard}>
+          <header className="popup__header">
+            <h1 className="popup__title">Speed test</h1>
+            <ThemeToggle />
+          </header>
 
-        <div className="popup__body">
-          <div className="gauge" role="img" aria-label={gaugeLabel}>
-            <Tiles shape={shape} lit={lit} overflow={overflow} />
+          <div className="popup__body">
+            <div className="gauge" role="img" aria-label={gaugeLabel}>
+              <Tiles shape={shape} lit={lit} overflow={overflow} />
 
-            <div className="gauge__ticks" aria-hidden="true">
-              {TICK_LABELS.map((tick) => (
-                <span
-                  key={tick.label}
-                  className={`gauge__tick ${status === 'running' && position >= TICKS_AT[tick.label] ? 'gauge__tick--passed' : ''}`}
-                  style={{ left: `${(tick.left / BOX_WIDTH) * 100}%`, top: `${(tick.top / BOX_HEIGHT) * 100}%` }}
-                >
-                  {tick.label}
-                </span>
-              ))}
-            </div>
+              <div className="gauge__ticks" aria-hidden="true">
+                {TICK_LABELS.map((tick) => (
+                  <span
+                    key={tick.label}
+                    className={`gauge__tick ${status === 'running' && position >= TICKS_AT[tick.label] ? 'gauge__tick--passed' : ''}`}
+                    style={{ left: `${(tick.left / BOX_WIDTH) * 100}%`, top: `${(tick.top / BOX_HEIGHT) * 100}%` }}
+                  >
+                    {tick.label}
+                  </span>
+                ))}
+              </div>
 
-            <div className="gauge__readout" aria-hidden="true">
-              <Odometer
-                value={liveTarget}
-                decimals={1}
-                className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
-              />
-              <span className="gauge__unit">Mbps</span>
-            </div>
-            <p className="gauge__status" aria-hidden="true">
-              {statusText}
-            </p>
-            {timeLeft != null && test.liveMbps != null && (
-              <p className="gauge__eta" aria-hidden="true">
-                {formatRemaining(timeLeft)}
+              <div className="gauge__readout" aria-hidden="true">
+                <Odometer
+                  value={liveTarget}
+                  decimals={1}
+                  className={`gauge__number ${status === 'idle' ? 'gauge__number--idle' : ''}`}
+                />
+                <span className="gauge__unit">Mbps</span>
+              </div>
+              <p className="gauge__status" aria-hidden="true">
+                {statusText}
               </p>
-            )}
+              {timeLeft != null && test.liveMbps != null && (
+                <p className="gauge__eta" aria-hidden="true">
+                  {formatRemaining(timeLeft)}
+                </p>
+              )}
 
-            {face && <FaceFeatures key={face} face={face} />}
+              {face && <FaceFeatures key={face} face={face} />}
 
-            {status === 'error' && errorKind && (
-              <div className="gauge__error">
-                <p className="gauge__error-title">{ERRORS[errorKind].title}</p>
-                <p className="gauge__error-detail">{ERRORS[errorKind].detail}</p>
+              {status === 'error' && errorKind && (
+                <div className="gauge__error">
+                  <p className="gauge__error-title">{ERRORS[errorKind].title}</p>
+                  <p className="gauge__error-detail">{ERRORS[errorKind].detail}</p>
+                </div>
+              )}
+            </div>
+
+            {status === 'done' && result && verdict && (
+              <div className="result">
+                <div className="result__download">
+                  <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
+                  <span className="result__unit">Mbps download</span>
+                </div>
+                <div className="facts">
+                  <p className="facts__row">
+                    <Fact label="Server">{server ?? '–'}</Fact>
+                  </p>
+                  <p className="facts__row">
+                    <Fact label="Latency">
+                      <Ms ms={result.latencyMs} missing="–" inline />
+                    </Fact>
+                    <Fact label="Jitter">
+                      <Ms ms={result.jitterMs} missing="–" inline />
+                    </Fact>
+                  </p>
+                </div>
+                <div className="verdict">
+                  <p className="verdict__title">{verdict.title}</p>
+                  <p className="verdict__detail">{verdict.detail}</p>
+                </div>
               </div>
             )}
           </div>
 
-          {status === 'done' && result && verdict && (
-            <div className="result">
-              <div className="result__download">
-                <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
-                <span className="result__unit">Mbps download</span>
-              </div>
-              <div className="facts">
-                <p className="facts__row">
-                  <Fact label="Server">{server ?? '–'}</Fact>
-                </p>
-                <p className="facts__row">
-                  <Fact label="Latency">
-                    <Ms ms={result.latencyMs} missing="–" inline />
-                  </Fact>
-                  <Fact label="Jitter">
-                    <Ms ms={result.jitterMs} missing="–" inline />
-                  </Fact>
-                </p>
-              </div>
-              <div className="verdict">
-                <p className="verdict__title">{verdict.title}</p>
-                <p className="verdict__detail">{verdict.detail}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="popup__actions">
-          {status === 'running' && (
-            <>
-              <div className="stats">
-                <Stat label="Latency">
-                  <Ms ms={test.latencyMs} />
-                </Stat>
-                <Stat label="Jitter">
-                  <Ms ms={test.jitterMs} />
-                </Stat>
-              </div>
-              <button type="button" className="button button--secondary" onClick={test.cancel}>
-                Cancel
-              </button>
-            </>
-          )}
-
-          {status === 'done' && (
-            <>
-              <div className="button-row">
-                <a className="button button--secondary" href={LEARN_MORE_URL} target="_blank" rel="noreferrer">
-                  Learn more
-                </a>
-                <button type="button" className="button button--primary" onClick={start}>
-                  Test again
+          <div className="popup__actions">
+            {status === 'running' && (
+              <>
+                <div className="stats">
+                  <Stat label="Latency">
+                    <Ms ms={test.latencyMs} />
+                  </Stat>
+                  <Stat label="Jitter">
+                    <Ms ms={test.jitterMs} />
+                  </Stat>
+                </div>
+                <button type="button" className="button button--secondary" onClick={test.cancel}>
+                  Cancel
                 </button>
-              </div>
-              <a className="feedback" href={FEEDBACK_URL} target="_blank" rel="noreferrer">
-                Feedback
-              </a>
-            </>
-          )}
+              </>
+            )}
 
-          {status === 'idle' && (
-            <button type="button" className="button button--primary" onClick={start}>
-              Start
-            </button>
-          )}
+            {status === 'done' && (
+              <>
+                <div className="button-row">
+                  <a className="button button--secondary" href={LEARN_MORE_URL} target="_blank" rel="noreferrer">
+                    Learn more
+                  </a>
+                  <button type="button" className="button button--primary" onClick={start}>
+                    Test again
+                  </button>
+                </div>
+                <a className="feedback" href={FEEDBACK_URL} target="_blank" rel="noreferrer">
+                  Feedback
+                </a>
+              </>
+            )}
 
-          {status === 'error' && (
-            <button type="button" className="button button--primary" onClick={start}>
-              {errorKind === 'cancelled' ? 'Restart' : 'Try again'}
-            </button>
-          )}
+            {status === 'idle' && (
+              <button type="button" className="button button--primary" onClick={start}>
+                Start
+              </button>
+            )}
+
+            {status === 'error' && (
+              <button type="button" className="button button--primary" onClick={start}>
+                {errorKind === 'cancelled' ? 'Restart' : 'Try again'}
+              </button>
+            )}
+          </div>
+
+          <p className="visually-hidden" aria-live="polite">
+            {status === 'done' && verdict ? `${gaugeLabel} ${verdict.title}` : ''}
+            {status === 'error' && errorKind ? `${ERRORS[errorKind].title}. ${ERRORS[errorKind].detail}.` : ''}
+          </p>
         </div>
-
-        <p className="visually-hidden" aria-live="polite">
-          {status === 'done' && verdict ? `${gaugeLabel} ${verdict.title}` : ''}
-          {status === 'error' && errorKind ? `${ERRORS[errorKind].title}. ${ERRORS[errorKind].detail}.` : ''}
-        </p>
       </section>
     </main>
   )

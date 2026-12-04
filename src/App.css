@@ -33,10 +33,16 @@ h1 {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+  background: var(--bg);
+}
+
+.popup__inner {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 16px;
   padding: 16px 24px 32px;
-  background: var(--bg);
 }
 
 .popup__body {
@@ -58,12 +64,19 @@ h1 {
     align-items: center;
   }
 
+  /* The card's height is measured from its content and set in script, so
+     it can glide between states instead of jumping. */
   .popup {
     width: var(--popup-width);
     min-height: 0;
-    padding: 24px var(--popup-padding-inline) 32px;
     border-radius: var(--radius-popup);
     overflow: hidden;
+    transition: height 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .popup__inner {
+    flex: none;
+    padding: 24px var(--popup-padding-inline) 32px;
   }
 
   .popup__body {
@@ -597,6 +610,16 @@ h1 {
   cursor: pointer;
 }
 
+.button {
+  transition:
+    background-color 150ms ease-out,
+    transform 100ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
 .button--primary {
   background: var(--fg);
   color: var(--bg);
@@ -605,6 +628,17 @@ h1 {
 .button--secondary {
   background: var(--tile-empty);
   color: var(--fg);
+}
+
+/* Hover: primary softens toward the card colour, secondary fills in a little more. */
+@media (hover: hover) {
+  .button--primary:hover {
+    background: color-mix(in srgb, var(--fg) 85%, var(--bg));
+  }
+
+  .button--secondary:hover {
+    background: color-mix(in srgb, var(--fg) 20%, transparent);
+  }
 }
 
 .button-row {
@@ -713,7 +747,9 @@ h1 {
 
   .sun-moon__body,
   .sun-moon__cut,
-  .sun-moon__rays {
+  .sun-moon__rays,
+  .popup,
+  .button {
     transition: none;
   }
 }
