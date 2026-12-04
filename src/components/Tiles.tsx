@@ -83,6 +83,9 @@ function fallKeyframes(index: number): { keyframes: Keyframe[]; duration: number
 /** When the last tile of the fall has landed, in ms from the start of the fall. */
 const LAST_LANDING = Math.max(...FALLS.map((fall, i) => fall.delay + fallKeyframes(i).duration))
 
+/** How long the rubble takes to snap back into the gauge. */
+const RISE_MS = 600
+
 /** Phones use the whole screen for the rubble; the desktop card keeps it inside the gauge. */
 function isPhone(): boolean {
   return !window.matchMedia?.('(min-width: 600px) and (min-height: 560px)').matches
@@ -163,34 +166,47 @@ export function Tiles({ shape, lit, overflow }: Props) {
     const falling = from === 'gauge' && shape === 'pile'
     const rising = from === 'pile' && shape === 'gauge'
     if (!falling && !rising) return
+    // Where each tile is on screen right now: mid-fall, pushed around, or at rest.
+    const moved = rising ? bodies.current : null
+    const fallingNow = running.current.some((animation) => animation.playState === 'running')
+    const starts = rising
+      ? FALLS.map((fall, i) => {
+          const body = moved?.[i]
+          if (body) return at(body.x, body.y, body.tilt)
+          const rect = rects.current[i]
+          if (fallingNow && rect) return getComputedStyle(rect).transform
+          return at(fall.end.x, fall.end.y, fall.end.tilt)
+        })
+      : null
     running.current.forEach((animation) => animation.cancel())
     running.current = []
-    if (prefersReducedMotion()) return
-    // On phones the physics world drops the tiles itself, all the way down the screen.
-    if (falling && isPhone()) return
-
-    const moved = rising ? bodies.current : null
     bodies.current = null
-    const plans = FALLS.map((fall, i) => {
-      const plan = fallKeyframes(i)
-      // Tiles that were pushed around rise from where they are now.
-      const body = moved?.[i]
-      if (body) plan.keyframes[plan.keyframes.length - 1] = { offset: 1, transform: at(body.x, body.y, body.tilt) }
-      return { fall, ...plan }
-    })
-    const lastLanding = LAST_LANDING
-    plans.forEach(({ fall, keyframes, duration }, i) => {
+    if (prefersReducedMotion()) return
+
+    if (rising) {
+      // Straight back into the gauge, every tile at once, all landing together.
+      gaugeShape.forEach((placement, i) => {
+        const rect = rects.current[i]
+        if (!rect?.animate || !starts) return
+        running.current.push(
+          rect.animate([{ transform: starts[i] }, { transform: toTransform(placement) }], {
+            duration: RISE_MS,
+            easing: 'cubic-bezier(0.3, 0, 0.2, 1)',
+          }),
+        )
+      })
+      return
+    }
+
+    // On phones the physics world drops the tiles itself, all the way down the screen.
+    if (isPhone()) return
+    FALLS.forEach((fall, i) => {
       const rect = rects.current[i]
       if (!rect?.animate) return
-      // Rising is the fall played backwards, so the last tile to land is the first to rise.
-      const delay = falling ? fall.delay : lastLanding - (fall.delay + duration)
-      running.current.push(
-        rect.animate(keyframes, { duration, delay, fill: 'backwards', direction: falling ? 'normal' : 'reverse' }),
-      )
-      if (falling) {
-        const drop = fall.impact.y - gaugeCentre(i).y
-        playTock(fall.delay + fall.fallMs, Math.min(1, drop / 250), i)
-      }
+      const { keyframes, duration } = fallKeyframes(i)
+      running.current.push(rect.animate(keyframes, { duration, delay: fall.delay, fill: 'backwards' }))
+      const drop = fall.impact.y - gaugeCentre(i).y
+      playTock(fall.delay + fall.fallMs, Math.min(1, drop / 250), i)
     })
   }, [shape])
 
