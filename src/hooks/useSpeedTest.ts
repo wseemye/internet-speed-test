@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SpeedTest from '@cloudflare/speedtest'
 import type { MeasurementConfig, Results } from '@cloudflare/speedtest'
+import { estimateRemainingMs, type DownloadStep } from '../logic/eta'
 import { bpsToMbps } from '../logic/gauge'
 
 export type Status = 'idle' | 'running' | 'done' | 'error'
@@ -40,6 +41,11 @@ export const MEASUREMENTS: MeasurementConfig[] = [
   { type: 'download', bytes: 25e7, count: 2 },
 ]
 
+const DOWNLOAD_STEPS = MEASUREMENTS.filter((m) => m.type === 'download') as DownloadStep[]
+
+/** Time left, and when it was worked out, so the screen can count down between updates. */
+export type Remaining = { ms: number; at: number }
+
 function createEngine(): Engine {
   // autoStart off so nothing runs until Start. logAimApiUrl null so results
   // are not posted back to Cloudflare.
@@ -59,6 +65,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
   const [liveMbps, setLiveMbps] = useState<number | null>(null)
   const [latencyMs, setLatencyMs] = useState<number | null>(null)
   const [jitterMs, setJitterMs] = useState<number | null>(null)
+  const [remaining, setRemaining] = useState<Remaining | null>(null)
   const [result, setResult] = useState<FinalResult | null>(null)
   const [errorKind, setErrorKind] = useState<ErrorKind | null>(null)
 
@@ -90,6 +97,13 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
       if (type === 'download') {
         const bps = results.getDownloadBandwidth()
         if (bps != null) setLiveMbps(bpsToMbps(bps))
+        const ms = estimateRemainingMs(
+          DOWNLOAD_STEPS,
+          results.getDownloadBandwidthPoints(),
+          bps ?? null,
+          orNull(results.getUnloadedLatency()),
+        )
+        if (ms != null) setRemaining({ ms, at: performance.now() })
       }
     }
     engine.onFinish = (results) => {
@@ -122,6 +136,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     setLiveMbps(null)
     setLatencyMs(null)
     setJitterMs(null)
+    setRemaining(null)
     setResult(null)
     setErrorKind(null)
     if (!navigator.onLine) {
@@ -144,6 +159,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     setLiveMbps(null)
     setLatencyMs(null)
     setJitterMs(null)
+    setRemaining(null)
     setStatus('idle')
   }, [])
 
@@ -153,6 +169,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     setLiveMbps(null)
     setLatencyMs(null)
     setJitterMs(null)
+    setRemaining(null)
     setStatus('idle')
   }, [])
 
@@ -171,5 +188,5 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     }
   }, [])
 
-  return { status, liveMbps, latencyMs, jitterMs, result, errorKind, start, cancel, reset }
+  return { status, liveMbps, latencyMs, jitterMs, remaining, result, errorKind, start, cancel, reset }
 }

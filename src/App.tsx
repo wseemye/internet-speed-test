@@ -5,9 +5,11 @@ import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
 import { BOX_HEIGHT, BOX_WIDTH, TICK_LABELS, TILE_COUNT } from './design/tiles'
+import { useCountdown } from './hooks/useCountdown'
 import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
+import { formatRemaining } from './logic/eta'
 import { TICKS, formatMbps, litTileCount, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
 
@@ -24,9 +26,9 @@ const LEARN_MORE_URL = 'https://github.com/cloudflare/speedtest'
 const FEEDBACK_URL = 'https://github.com/wseemye/internet-speed-test/issues'
 
 /** A small card: label on top, value below. While a value is missing it shows pulsing dots. */
-function Stat({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={`stat ${wide ? 'stat--wide' : ''}`}>
+    <div className="stat">
       <span className="stat__label">{label}</span>
       {children ?? (
         <span className="stat__pending" aria-label="Measuring">
@@ -39,9 +41,22 @@ function Stat({ label, children, wide }: { label: string; children: ReactNode; w
   )
 }
 
-function Ms({ ms, missing }: { ms: number | null; missing?: string }) {
-  if (ms != null) return <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className="stat__value" rollIn />
-  return missing ? <span className="stat__value">{missing}</span> : null
+function Ms({ ms, missing, inline }: { ms: number | null; missing?: string; inline?: boolean }) {
+  if (ms != null) {
+    return <Odometer value={Math.round(ms)} decimals={0} suffix=" ms" className={inline ? undefined : 'stat__value'} rollIn />
+  }
+  if (!missing) return null
+  return inline ? <>{missing}</> : <span className="stat__value">{missing}</span>
+}
+
+/** A label followed by its value in a small box, read inline: Latency [4 ms]. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="fact">
+      <span className="fact__label">{label}</span>
+      <span className="fact__value">{children}</span>
+    </span>
+  )
 }
 
 // Where each tick label sits along the gauge, so passed labels can light up.
@@ -69,6 +84,7 @@ function App() {
   const verdict = face ? VERDICTS[face] : null
 
   const server = useServer(status === 'running')
+  const timeLeft = useCountdown(status === 'running' ? test.remaining : null)
   const shape: TileShape = status === 'done' ? 'ring' : status === 'error' ? 'pile' : 'gauge'
 
   let gaugeLabel = 'Speed gauge, ready to test'
@@ -117,6 +133,11 @@ function App() {
             <p className="gauge__status" aria-hidden="true">
               {statusText}
             </p>
+            {timeLeft != null && test.liveMbps != null && (
+              <p className="gauge__eta" aria-hidden="true">
+                {formatRemaining(timeLeft)}
+              </p>
+            )}
 
             {face && <FaceFeatures key={face} face={face} />}
 
@@ -134,16 +155,18 @@ function App() {
                 <Odometer value={result.downloadMbps} decimals={1} className="result__number" rollIn />
                 <span className="result__unit">Mbps download</span>
               </div>
-              <div className="stats">
-                <Stat label="Server" wide>
-                  <span className="stat__value">{server ?? '–'}</span>
-                </Stat>
-                <Stat label="Latency">
-                  <Ms ms={result.latencyMs} missing="–" />
-                </Stat>
-                <Stat label="Jitter">
-                  <Ms ms={result.jitterMs} missing="–" />
-                </Stat>
+              <div className="facts">
+                <p className="facts__row">
+                  <Fact label="Server">{server ?? '–'}</Fact>
+                </p>
+                <p className="facts__row">
+                  <Fact label="Latency">
+                    <Ms ms={result.latencyMs} missing="–" inline />
+                  </Fact>
+                  <Fact label="Jitter">
+                    <Ms ms={result.jitterMs} missing="–" inline />
+                  </Fact>
+                </p>
               </div>
               <div className="verdict">
                 <p className="verdict__title">{verdict.title}</p>

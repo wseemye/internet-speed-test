@@ -3,8 +3,8 @@ import { coloFromTrace, serverName } from './server'
 
 describe('serverName', () => {
   it('turns a known code into a city', () => {
-    expect(serverName('ewr')).toBe('Newark')
-    expect(serverName('LHR')).toBe('London')
+    expect(serverName('ewr')).toBe('Newark, NJ, US')
+    expect(serverName('LHR')).toBe('London, GB')
   })
   it('keeps an unknown code as is', () => {
     expect(serverName('XYZ')).toBe('XYZ')

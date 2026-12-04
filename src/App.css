@@ -318,6 +318,20 @@ h1 {
   text-align: center;
 }
 
+/* Estimated time left, just under the status. */
+.gauge__eta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 92.59%; /* 200 / 216 */
+  text-align: center;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  animation: fade-in 200ms ease-out both;
+}
+
 /* Result and error hide the gauge text: the number fades as the tiles move. */
 .popup--done .gauge__ticks,
 .popup--done .gauge__readout,
@@ -380,8 +394,42 @@ h1 {
   background: var(--tile-empty);
 }
 
-.stat--wide {
-  grid-column: 1 / -1;
+/* Result facts: plain rows, each value in a small box. */
+.facts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: -8px;
+}
+
+.facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fact__label {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--fg-muted);
+}
+
+.fact__value {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--tile-empty);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat__label {

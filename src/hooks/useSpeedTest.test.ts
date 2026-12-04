@@ -6,6 +6,7 @@ import { useSpeedTest, type Engine } from './useSpeedTest'
 function fakeResults(values: { bps?: number; latency?: number; jitter?: number | null }): Results {
   return {
     getDownloadBandwidth: () => values.bps,
+    getDownloadBandwidthPoints: () => [],
     getUnloadedLatency: () => values.latency,
     getUnloadedJitter: () => values.jitter,
   } as unknown as Results
