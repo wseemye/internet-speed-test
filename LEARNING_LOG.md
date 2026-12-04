@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 18 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 19 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -137,6 +137,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 18 · Current streak: 0
 
 ## 2026-12-04 · mini face from result shapes
 - Concept: reusing SVG paths at a small size
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-04 · remove mini face
+- Concept: removing a feature cleanly
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked
