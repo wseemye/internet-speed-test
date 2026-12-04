@@ -108,7 +108,12 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
       })
       setStatus('done')
     }
-    engine.onError = () => fail(navigator.onLine ? 'failed' : 'offline')
+    // The engine skips a failed request and carries on, so one network hiccup
+    // is not a failed test. The test only fails if it ends with no download
+    // result (handled in onFinish) or the device goes offline.
+    engine.onError = () => {
+      if (!navigator.onLine) fail('offline')
+    }
     engineRef.current = engine
     return engine
   }, [makeEngine, fail])

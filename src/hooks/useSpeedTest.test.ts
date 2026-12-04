@@ -51,14 +51,34 @@ describe('useSpeedTest', () => {
     expect(result.current.result).toEqual({ downloadMbps: 193.4, latencyMs: 5, jitterMs: 2 })
   })
 
-  it('goes idle -> running -> error when the engine fails', () => {
+  it('keeps running through a single failed request', () => {
     setOnline(true)
     const engine = makeFake()
     const { result } = renderHook(() => useSpeedTest(() => engine))
     act(() => result.current.start())
-    act(() => engine.onError('boom'))
+    act(() => engine.onError('Connection failed'))
+    expect(result.current.status).toBe('running')
+  })
+
+  it('goes idle -> running -> error when the test ends with no download result', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    act(() => engine.onFinish(fakeResults({})))
     expect(result.current.status).toBe('error')
     expect(result.current.errorKind).toBe('failed')
+  })
+
+  it('goes to the offline error when an error arrives while offline', () => {
+    setOnline(true)
+    const engine = makeFake()
+    const { result } = renderHook(() => useSpeedTest(() => engine))
+    act(() => result.current.start())
+    setOnline(false)
+    act(() => engine.onError('Connection failed'))
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorKind).toBe('offline')
     expect(engine.pause).toHaveBeenCalled()
   })
 
