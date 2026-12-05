@@ -216,21 +216,3 @@ export function playCrack(seed: number): void {
   tone.start(now)
   tone.stop(now + 0.27)
 }
-
-/** A tile snapping off the gauge: one small, dry snap. */
-export function playSnap(seed: number): void {
-  if (!canPlay() || !context) return
-  const at = context.currentTime
-  const source = context.createBufferSource()
-  source.buffer = noise
-  const band = context.createBiquadFilter()
-  band.type = 'bandpass'
-  band.frequency.value = 1800 + (seed % 5) * 150
-  band.Q.value = 1.2
-  const gain = context.createGain()
-  gain.gain.setValueAtTime(0, at)
-  gain.gain.linearRampToValueAtTime(0.05, at + 0.0008)
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.02)
-  source.connect(band).connect(gain).connect(output!)
-  source.start(at, (seed % 7) * 0.02, 0.025)
-}

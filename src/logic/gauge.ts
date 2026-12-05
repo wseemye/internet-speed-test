@@ -47,11 +47,3 @@ export function overloadLevel(mbps: number): number {
   if (!Number.isFinite(mbps) || mbps <= OVERLOAD_START) return 0
   return Math.min(1, Math.log10(mbps / OVERLOAD_START) / Math.log10(OVERLOAD_TOP / OVERLOAD_START))
 }
-
-/** The most tiles that snap off the end of the arc. */
-export const MAX_BROKEN = 10
-
-/** How many tiles have snapped off for an overload level. Cracks come first, so none at the very start. */
-export function brokenTileCount(level: number): number {
-  return Math.min(MAX_BROKEN, Math.floor(level * MAX_BROKEN))
-}

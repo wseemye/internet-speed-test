@@ -12,7 +12,7 @@ import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
 import { formatRemaining } from './logic/eta'
-import { TICKS, brokenTileCount, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './logic/gauge'
+import { TICKS, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
 
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
@@ -123,7 +123,7 @@ function App() {
 
           <div className="popup__body">
             <div className="gauge" role="img" aria-label={gaugeLabel}>
-              <Tiles shape={shape} lit={lit} overflow={overflow} broken={brokenTileCount(damage)} />
+              <Tiles shape={shape} lit={lit} overflow={overflow} />
               <Cracks level={damage} />
 
               <div className="gauge__ticks" aria-hidden="true">
