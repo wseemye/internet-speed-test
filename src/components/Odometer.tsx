@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { playOdometerTicks } from '../audio/brick'
 import { odometerWheels } from '../logic/odometer'
 
-const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+// Highest digit on top: counting up rolls each wheel down, counting down rolls it up.
+const DIGITS = ['9', '8', '7', '6', '5', '4', '3', '2', '1', '0']
 
 type Props = {
   value: number
@@ -61,7 +62,7 @@ export function Odometer({ value, decimals, suffix, className, rollIn = false, s
               <span
                 className="odometer__strip"
                 style={{
-                  transform: `translateY(${(-wheel.digit / DIGITS.length) * 100}%)`,
+                  transform: `translateY(${(-(9 - wheel.digit) / DIGITS.length) * 100}%)`,
                   // Higher places settle a touch later, so the number lands right to left.
                   transitionDelay: `${wheel.place * 40}ms`,
                 }}
