@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 48 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 49 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -347,6 +347,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 48 · Current streak: 0
 
 ## 2026-12-05 · gentler lost-signal check
 - Concept: avoiding false alarms with strikes and a separate probe host
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-05 · no false offline
+- Concept: tuning a watchdog so slow never reads as dead
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

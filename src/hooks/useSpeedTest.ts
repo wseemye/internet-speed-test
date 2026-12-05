@@ -57,23 +57,24 @@ function createEngine(): Engine {
 }
 
 /** How long the test may go quiet before checking the connection is still there. */
-export const QUIET_MS = 4000
+export const QUIET_MS = 6000
 /** Generous: a busy line answers slowly, and slow is not dead. */
-const PROBE_TIMEOUT_MS = 5000
+const PROBE_TIMEOUT_MS = 6000
 /** Checks that must fail in a row before the test gives up, so one slow answer never ends it. */
 export const PROBE_STRIKES = 2
 
 /**
  * A tiny request, to tell a slow download from a dead connection. Phones
  * that lose signal often still report being online, and the engine's
- * requests then just hang. It goes to a different host than the test, so it
- * does not queue behind the big download on the same connection. no-cors:
- * the answer is not read, only whether one arrives.
+ * requests then just hang. It asks the test server itself, which must be
+ * reachable for the test to work at all, so a browser extension blocking some
+ * other host can never end a test. no-cors: only whether an answer arrives
+ * matters, not what it says.
  */
 export type Probe = () => Promise<void>
 
 const probeServer: Probe = async () => {
-  await fetch(`https://www.cloudflare.com/cdn-cgi/trace?t=${Date.now()}`, {
+  await fetch(`https://speed.cloudflare.com/cdn-cgi/trace?t=${Date.now()}`, {
     mode: 'no-cors',
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
