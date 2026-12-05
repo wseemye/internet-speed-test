@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 46 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 47 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -333,6 +333,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 46 · Current streak: 0
 
 ## 2026-12-05 · overclock then burst
 - Concept: accumulating state over time with a ref-read interval
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-05 · rubble on lost signal
+- Concept: a liveness probe when a connection dies silently
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

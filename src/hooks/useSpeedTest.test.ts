@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { Results } from '@cloudflare/speedtest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useSpeedTest, type Engine } from './useSpeedTest'
+import { QUIET_MS, useSpeedTest, type Engine } from './useSpeedTest'
 
 function fakeResults(values: { bps?: number; latency?: number; jitter?: number | null }): Results {
   return {
@@ -117,5 +117,37 @@ describe('useSpeedTest', () => {
     act(() => result.current.start())
     expect(result.current.status).toBe('running')
     expect(engine.restart).toHaveBeenCalledOnce()
+  })
+
+  it('crumbles to offline when the connection dies silently mid-test', async () => {
+    vi.useFakeTimers()
+    setOnline(true)
+    const engine = makeFake()
+    const probe = vi.fn(() => Promise.reject(new Error('no network')))
+    const { result } = renderHook(() => useSpeedTest(() => engine, probe))
+    act(() => result.current.start())
+    await act(async () => {
+      vi.advanceTimersByTime(QUIET_MS + 600)
+    })
+    expect(probe).toHaveBeenCalled()
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorKind).toBe('offline')
+    expect(engine.pause).toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('keeps running through a slow but live download', async () => {
+    vi.useFakeTimers()
+    setOnline(true)
+    const engine = makeFake()
+    const probe = vi.fn(() => Promise.resolve())
+    const { result } = renderHook(() => useSpeedTest(() => engine, probe))
+    act(() => result.current.start())
+    await act(async () => {
+      vi.advanceTimersByTime(QUIET_MS * 3)
+    })
+    expect(probe).toHaveBeenCalled()
+    expect(result.current.status).toBe('running')
+    vi.useRealTimers()
   })
 })

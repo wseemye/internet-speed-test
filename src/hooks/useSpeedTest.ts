@@ -56,11 +56,30 @@ function createEngine(): Engine {
   }) as unknown as Engine
 }
 
+/** How long the test may go quiet before checking the connection is still there. */
+export const QUIET_MS = 2000
+const PROBE_TIMEOUT_MS = 2000
+
+/**
+ * A tiny request to the test server, to tell a slow download from a dead
+ * connection. Phones that lose signal often still report being online, and
+ * the engine's requests then just hang.
+ */
+export type Probe = () => Promise<void>
+
+const probeServer: Probe = async () => {
+  const response = await fetch('https://speed.cloudflare.com/__down?bytes=0', {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`Probe failed: ${response.status}`)
+}
+
 function orNull(value: number | null | undefined): number | null {
   return value == null || !Number.isFinite(value) ? null : value
 }
 
-export function useSpeedTest(makeEngine: () => Engine = createEngine) {
+export function useSpeedTest(makeEngine: () => Engine = createEngine, probe: Probe = probeServer) {
   const [status, setStatus] = useState<Status>('idle')
   const [liveMbps, setLiveMbps] = useState<number | null>(null)
   const [latencyMs, setLatencyMs] = useState<number | null>(null)
@@ -75,6 +94,8 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
   const hasRunRef = useRef(false)
   // Events from a cancelled run are ignored.
   const activeRef = useRef(false)
+  // When the engine last reported anything, to notice a connection that died silently.
+  const lastHeardRef = useRef(0)
 
   const fail = useCallback((kind: ErrorKind) => {
     if (!activeRef.current) return
@@ -89,6 +110,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     const engine = makeEngine()
     engine.onResultsChange = ({ type }) => {
       if (!activeRef.current) return
+      lastHeardRef.current = performance.now()
       const results = engine.results
       if (type === 'latency') {
         setLatencyMs(orNull(results.getUnloadedLatency()))
@@ -126,6 +148,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     // is not a failed test. The test only fails if it ends with no download
     // result (handled in onFinish) or the device goes offline.
     engine.onError = () => {
+      lastHeardRef.current = performance.now()
       if (!navigator.onLine) fail('offline')
     }
     engineRef.current = engine
@@ -146,6 +169,7 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     }
     const engine = getEngine()
     activeRef.current = true
+    lastHeardRef.current = performance.now()
     setStatus('running')
     // play() does nothing once a run has finished, so later runs restart.
     if (hasRunRef.current) engine.restart()
@@ -179,6 +203,24 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine) {
     window.addEventListener('offline', onOffline)
     return () => window.removeEventListener('offline', onOffline)
   }, [fail])
+
+  // A connection can die without the device noticing: no offline event, the
+  // requests just hang. While the test is quiet, check the server is still
+  // reachable, and crumble the gauge the moment it is not.
+  useEffect(() => {
+    if (status !== 'running') return
+    let checking = false
+    const id = setInterval(() => {
+      if (checking || performance.now() - lastHeardRef.current < QUIET_MS) return
+      checking = true
+      probe()
+        .catch(() => fail('offline'))
+        .finally(() => {
+          checking = false
+        })
+    }, 250)
+    return () => clearInterval(id)
+  }, [status, probe, fail])
 
   // On unmount, stop the engine so nothing updates a component that is gone.
   useEffect(() => {
