@@ -817,8 +817,52 @@ h1 {
 
 .tile--broken {
   transition:
-    transform 1100ms cubic-bezier(0.55, 0.085, 0.68, 0.53),
+    transform 1000ms cubic-bezier(0.15, 0.7, 0.4, 1),
     fill 200ms ease-out;
+}
+
+/* Overclocking: the tiles that will give way shiver, harder as damage builds.
+   Uses translate, so it adds to the tile's own transform. */
+.tile--hot {
+  animation: tremble 70ms linear infinite;
+}
+
+@keyframes tremble {
+  0% {
+    translate: calc(var(--heat) * 1.4px) 0;
+  }
+  25% {
+    translate: 0 calc(var(--heat) * -1.2px);
+  }
+  50% {
+    translate: calc(var(--heat) * -1.4px) calc(var(--heat) * 0.6px);
+  }
+  75% {
+    translate: calc(var(--heat) * 0.6px) calc(var(--heat) * 1.2px);
+  }
+  100% {
+    translate: calc(var(--heat) * 1.4px) 0;
+  }
+}
+
+/* The burst: the card jolts once as the gauge gives way. */
+.popup--burst .popup__inner {
+  animation: jolt 320ms cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+@keyframes jolt {
+  20% {
+    translate: 3px -2px;
+  }
+  45% {
+    translate: -3px 2px;
+  }
+  70% {
+    translate: 1.5px 1px;
+  }
+  100% {
+    translate: 0 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -826,6 +870,11 @@ h1 {
   .cracks path,
   .tile--broken {
     transition: none;
+  }
+
+  .tile--hot,
+  .popup--burst .popup__inner {
+    animation: none;
   }
 }
 

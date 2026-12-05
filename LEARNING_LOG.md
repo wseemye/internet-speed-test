@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 45 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 46 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -326,6 +326,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 45 · Current streak: 0
 
 ## 2026-12-05 · odometer rolls the other way
 - Concept: which way a counter wheel turns
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-05 · overclock then burst
+- Concept: accumulating state over time with a ref-read interval
 - Asked: not asked (learning checks dropped for this branch by the owner)
 - Owner's answers: none
 - Result: unlocked

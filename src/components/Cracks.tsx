@@ -42,15 +42,17 @@ function grow(out: Crack[], random: () => number, x: number, y: number, heading:
 const ORIGIN = gaugeCentre(TILE_COUNT - 1)
 
 // Main cracks: heading (degrees, 0 = right, 90 = down), length, and the overload at which each starts.
+// The downward ones run far enough to reach past the buttons, even on a tall phone.
 const MAIN: [number, number, number][] = [
   [-60, 170, 0],
-  [25, 120, 0],
-  [95, 160, 0.08],
-  [-125, 230, 0.2],
-  [165, 260, 0.35],
-  [-15, 120, 0.5],
-  [130, 200, 0.62],
-  [-90, 300, 0.75],
+  [95, 520, 0.08],
+  [25, 140, 0.18],
+  [-125, 230, 0.3],
+  [130, 480, 0.42],
+  [165, 260, 0.55],
+  [70, 500, 0.66],
+  [-15, 120, 0.76],
+  [-90, 300, 0.86],
 ]
 
 const CRACKS: Crack[] = (() => {
@@ -63,13 +65,13 @@ const CRACKS: Crack[] = (() => {
 /** How far each crack has grown at an overload level, from 0 to 1. */
 function reach(level: number, from: number): number {
   if (level <= 0) return 0
-  // A little of each crack shows the moment it starts, then it runs out.
-  return Math.min(1, Math.max(0, (level - from) / 0.35 + (level > from ? 0.15 : 0)))
+  // A little of each crack shows the moment it starts, then it creeps out.
+  return Math.min(1, Math.max(0, (level - from) / 0.3 + (level > from ? 0.08 : 0)))
 }
 
 /**
  * Cracks running across the card from the end of the gauge once the speed
- * goes past 120. `level` is the overload, from 0 to 1.
+ * goes past 120. `level` is the overclock damage, from 0 to 1.
  */
 export function Cracks({ level }: { level: number }) {
   // A crack sound each time a new main crack starts. Nothing when they clear.
