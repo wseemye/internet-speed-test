@@ -48,19 +48,10 @@ export function overloadLevel(mbps: number): number {
   return Math.min(1, Math.log10(mbps / OVERLOAD_START) / Math.log10(OVERLOAD_TOP / OVERLOAD_START))
 }
 
-/** How many tiles burst off the end of the arc when the gauge gives way. */
+/** The most tiles that snap off the end of the arc. */
 export const MAX_BROKEN = 10
 
-/** At full overload, how long the gauge holds before it bursts. */
-export const BURST_MS = 4000
-
-/**
- * Overclocking: past 120 Mbps the gauge does not break at once. Damage
- * builds over time, faster the further past the limit, and stays when the
- * speed dips. At 1 the gauge bursts.
- */
-export function nextDamage(damage: number, level: number, elapsedMs: number): number {
-  if (level <= 0) return damage
-  const rate = (0.25 + 0.75 * level) / BURST_MS
-  return Math.min(1, damage + rate * elapsedMs)
+/** How many tiles have snapped off for an overload level. Cracks come first, so none at the very start. */
+export function brokenTileCount(level: number): number {
+  return Math.min(MAX_BROKEN, Math.floor(level * MAX_BROKEN))
 }

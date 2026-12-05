@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { unlockAudio } from './audio/brick'
 import { Cracks } from './components/Cracks'
 import { FaceFeatures } from './components/FaceFeatures'
@@ -12,7 +12,7 @@ import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
 import { formatRemaining } from './logic/eta'
-import { TICKS, formatMbps, litTileCount, nextDamage, overloadLevel, speedToGaugePosition } from './logic/gauge'
+import { TICKS, brokenTileCount, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
 
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
@@ -84,24 +84,11 @@ function App() {
   const lit = status === 'running' ? litTileCount(position, TILE_COUNT) : 0
   const overflow = status === 'running' && shownMbps >= 100
 
-  // Overclocking: past 120 the card cracks slowly, faster the further past,
-  // and bursts once damage reaches 1. Cracks do not heal when the speed dips;
-  // everything clears when the run ends.
+  // Past 120 the card starts to break. Damage only grows during a run (a
+  // crack does not heal when the speed dips) and clears when the run ends.
   const [damage, setDamage] = useState(0)
   const level = status === 'running' ? overloadLevel(shownMbps) : 0
-  if (status !== 'running' && damage !== 0) setDamage(0)
-  // The speed eases every frame, so the clock reads it from a ref instead of restarting.
-  const levelNow = useRef(level)
-  useEffect(() => {
-    levelNow.current = level
-  })
-  const overloaded = level > 0
-  useEffect(() => {
-    if (!overloaded) return
-    const id = setInterval(() => setDamage((d) => nextDamage(d, levelNow.current, 100)), 100)
-    return () => clearInterval(id)
-  }, [overloaded])
-  const burst = damage >= 1
+  if (status === 'running' ? level > damage : damage !== 0) setDamage(level)
 
   const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
   const verdict = face ? VERDICTS[face] : null
@@ -127,7 +114,7 @@ function App() {
       <a className="site-link" href={SITE_URL}>
         wseem.com
       </a>
-      <section className={`popup popup--${status}${burst ? ' popup--burst' : ''}`} style={{ height: cardHeight }}>
+      <section className={`popup popup--${status}`} style={{ height: cardHeight }}>
         <div className="popup__inner" ref={measureCard}>
           <header className="popup__header">
             <h1 className="popup__title">Speed Test</h1>
@@ -136,7 +123,7 @@ function App() {
 
           <div className="popup__body">
             <div className="gauge" role="img" aria-label={gaugeLabel}>
-              <Tiles shape={shape} lit={lit} overflow={overflow} heat={damage} burst={burst} />
+              <Tiles shape={shape} lit={lit} overflow={overflow} broken={brokenTileCount(damage)} />
               <Cracks level={damage} />
 
               <div className="gauge__ticks" aria-hidden="true">

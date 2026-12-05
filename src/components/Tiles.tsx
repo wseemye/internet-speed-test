@@ -11,7 +11,7 @@ import {
   type Gravity,
   type Pointer,
 } from '../physics/rubble'
-import { playCrack, playSnap } from '../audio/brick'
+import { playSnap } from '../audio/brick'
 import {
   FALLS,
   BOX_HEIGHT,
@@ -29,11 +29,6 @@ import {
   ringShape,
   type TilePlacement,
 } from '../design/tiles'
-import { MAX_BROKEN } from '../logic/gauge'
-
-function isGaugeShape(shape: TileShape): boolean {
-  return shape === 'gauge'
-}
 
 export type TileShape = 'gauge' | 'ring' | 'pile'
 
@@ -43,10 +38,8 @@ type Props = {
   lit: number
   /** Past 100 Mbps: the last tile bumps out and a shimmer runs back. */
   overflow: boolean
-  /** Overclock damage from 0 to 1: the tiles at the end of the arc tremble harder as it builds. */
-  heat?: number
-  /** The gauge gave way: the end tiles burst out of the card. */
-  burst?: boolean
+  /** Past 120 Mbps: how many tiles have snapped off the end of the arc and dropped out of the card. */
+  broken?: number
 }
 
 const shapes: Record<TileShape, TilePlacement[]> = {
@@ -148,14 +141,13 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-/** Where a burst tile ends up: flung outward from the gauge, far past the card, spinning a little. */
-function burstPlacement(placement: TilePlacement, index: number): TilePlacement {
+/** Where a snapped-off tile ends up: far below the card, nudged outward and twisted a little. */
+function brokenPlacement(placement: TilePlacement, index: number): TilePlacement {
   const wobble = Math.sin(index * 91.7) * 0.5 + 0.5
-  return { ...placement, r: placement.r + 420 + wobble * 200, angle: placement.angle + (wobble - 0.5) * 40, cy: placement.cy + 120 }
+  return { ...placement, cx: placement.cx + 14 + wobble * 30, cy: placement.cy + 640, angle: placement.angle + 6 + wobble * 10 }
 }
 
-export function Tiles({ shape, lit, overflow, heat = 0, burst = false }: Props) {
-  const broken = isGaugeShape(shape) && burst ? MAX_BROKEN : 0
+export function Tiles({ shape, lit, overflow, broken = 0 }: Props) {
   const placements = shapes[shape]
   const isGauge = shape === 'gauge'
 
@@ -176,13 +168,12 @@ export function Tiles({ shape, lit, overflow, heat = 0, burst = false }: Props) 
   }
   const cssMorph = cameFrom !== 'pile' && shape !== 'pile'
 
-  // The burst: a hard crack and the tiles snapping loose. Nothing when they come back.
+  // A small snap each time another tile breaks off. Nothing when they come back.
+  const snapped = useRef(0)
   useEffect(() => {
-    if (!burst || shape !== 'gauge') return
-    playCrack(101)
-    playCrack(202)
-    playSnap(3)
-  }, [burst, shape])
+    if (broken > snapped.current) playSnap(broken)
+    snapped.current = broken
+  }, [broken])
 
   useLayoutEffect(() => {
     const from = previous.current
@@ -372,18 +363,16 @@ export function Tiles({ shape, lit, overflow, heat = 0, burst = false }: Props) 
       height={BOX_HEIGHT}
       viewBox={`0 0 ${BOX_WIDTH} ${BOX_HEIGHT}`}
       aria-hidden="true"
-      style={{ '--heat': heat } as CSSProperties}
     >
       {placements.map((placement, i) => {
         const isBroken = isGauge && i >= TILE_COUNT - broken
         const bumped = isGauge && overflow && !isBroken && i === TILE_COUNT - 1
         const place = isBroken
-          ? burstPlacement(placement, i)
+          ? brokenPlacement(placement, i)
           : bumped
             ? { ...placement, r: placement.r + OVERFLOW_BUMP, scale: OVERFLOW_SCALE }
             : placement
         const isLit = isGauge && i < lit
-        const isHot = isGauge && heat > 0 && !isBroken && i >= TILE_COUNT - MAX_BROKEN
         const style = {
           transform: toTransform(place),
           '--tile-lit-dark': TILE_COLORS_DARK[i],
@@ -397,7 +386,7 @@ export function Tiles({ shape, lit, overflow, heat = 0, burst = false }: Props) 
             ref={(el) => {
               rects.current[i] = el
             }}
-            className={`tile tile--${isLit ? 'lit' : shape === 'gauge' ? 'empty' : shape}${cssMorph ? ' tile--morph' : ''}${isBroken ? ' tile--broken' : ''}${isHot ? ' tile--hot' : ''}`}
+            className={`tile tile--${isLit ? 'lit' : shape === 'gauge' ? 'empty' : shape}${cssMorph ? ' tile--morph' : ''}${isBroken ? ' tile--broken' : ''}`}
             x={-TILE_SIZE / 2}
             y={-TILE_SIZE / 2}
             width={TILE_SIZE}
