@@ -57,22 +57,27 @@ function createEngine(): Engine {
 }
 
 /** How long the test may go quiet before checking the connection is still there. */
-export const QUIET_MS = 2000
-const PROBE_TIMEOUT_MS = 2000
+export const QUIET_MS = 4000
+/** Generous: a busy line answers slowly, and slow is not dead. */
+const PROBE_TIMEOUT_MS = 5000
+/** Checks that must fail in a row before the test gives up, so one slow answer never ends it. */
+export const PROBE_STRIKES = 2
 
 /**
- * A tiny request to the test server, to tell a slow download from a dead
- * connection. Phones that lose signal often still report being online, and
- * the engine's requests then just hang.
+ * A tiny request, to tell a slow download from a dead connection. Phones
+ * that lose signal often still report being online, and the engine's
+ * requests then just hang. It goes to a different host than the test, so it
+ * does not queue behind the big download on the same connection. no-cors:
+ * the answer is not read, only whether one arrives.
  */
 export type Probe = () => Promise<void>
 
 const probeServer: Probe = async () => {
-  const response = await fetch('https://speed.cloudflare.com/__down?bytes=0', {
+  await fetch(`https://www.cloudflare.com/cdn-cgi/trace?t=${Date.now()}`, {
+    mode: 'no-cors',
     cache: 'no-store',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   })
-  if (!response.ok) throw new Error(`Probe failed: ${response.status}`)
 }
 
 function orNull(value: number | null | undefined): number | null {
@@ -205,20 +210,33 @@ export function useSpeedTest(makeEngine: () => Engine = createEngine, probe: Pro
   }, [fail])
 
   // A connection can die without the device noticing: no offline event, the
-  // requests just hang. While the test is quiet, check the server is still
-  // reachable, and crumble the gauge the moment it is not.
+  // requests just hang. While the test is quiet, check the internet is still
+  // reachable, and crumble the gauge once it clearly is not (several checks
+  // in a row with no answer). Any answer, or any progress, clears the count.
   useEffect(() => {
     if (status !== 'running') return
     let checking = false
+    let strikes = 0
+    let heardAt = lastHeardRef.current
     const id = setInterval(() => {
+      if (lastHeardRef.current !== heardAt) {
+        heardAt = lastHeardRef.current
+        strikes = 0
+      }
       if (checking || performance.now() - lastHeardRef.current < QUIET_MS) return
       checking = true
       probe()
-        .catch(() => fail('offline'))
+        .then(() => {
+          strikes = 0
+        })
+        .catch(() => {
+          strikes += 1
+          if (strikes >= PROBE_STRIKES) fail('offline')
+        })
         .finally(() => {
           checking = false
         })
-    }, 250)
+    }, 500)
     return () => clearInterval(id)
   }, [status, probe, fail])
 

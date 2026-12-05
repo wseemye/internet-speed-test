@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { Results } from '@cloudflare/speedtest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { QUIET_MS, useSpeedTest, type Engine } from './useSpeedTest'
+import { PROBE_STRIKES, QUIET_MS, useSpeedTest, type Engine } from './useSpeedTest'
 
 function fakeResults(values: { bps?: number; latency?: number; jitter?: number | null }): Results {
   return {
@@ -129,7 +129,14 @@ describe('useSpeedTest', () => {
     await act(async () => {
       vi.advanceTimersByTime(QUIET_MS + 600)
     })
-    expect(probe).toHaveBeenCalled()
+    // One failed check is not enough.
+    expect(result.current.status).toBe('running')
+    for (let i = 1; i < PROBE_STRIKES; i++) {
+      await act(async () => {
+        vi.advanceTimersByTime(600)
+      })
+    }
+    expect(probe).toHaveBeenCalledTimes(PROBE_STRIKES)
     expect(result.current.status).toBe('error')
     expect(result.current.errorKind).toBe('offline')
     expect(engine.pause).toHaveBeenCalled()
