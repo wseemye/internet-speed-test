@@ -5,15 +5,18 @@ import { FaceFeatures } from './components/FaceFeatures'
 import { Odometer } from './components/Odometer'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Tiles, type TileShape } from './components/Tiles'
+import { CAPTION_DATA } from './content/captions'
 import { BOX_HEIGHT, BOX_WIDTH, TICK_LABELS, TILE_COUNT } from './design/tiles'
 import { useCardHeight } from './hooks/useCardHeight'
 import { useCountdown } from './hooks/useCountdown'
 import { useEasedValue } from './hooks/useEasedValue'
 import { useServer } from './hooks/useServer'
 import { useSpeedTest, type ErrorKind } from './hooks/useSpeedTest'
+import { useVisitorPlace } from './hooks/useVisitorPlace'
 import { formatRemaining } from './logic/eta'
 import { TICKS, formatMbps, litTileCount, overloadLevel, speedToGaugePosition } from './logic/gauge'
 import { VERDICTS, pickFace } from './logic/pickFace'
+import { pickCaption } from './logic/place'
 
 const ERRORS: Record<ErrorKind, { title: string; detail: string }> = {
   offline: { title: 'No connection', detail: 'Check your network and try again' },
@@ -92,6 +95,8 @@ function App() {
 
   const face = result ? pickFace({ downloadMbps: result.downloadMbps, jitterMs: result.jitterMs }) : null
   const verdict = face ? VERDICTS[face] : null
+  const place = useVisitorPlace()
+  const caption = face ? pickCaption(place, face, CAPTION_DATA) : null
 
   const server = useServer(status === 'running')
   const [measureCard, cardHeight] = useCardHeight<HTMLDivElement>()
@@ -188,6 +193,19 @@ function App() {
                 <div className="verdict">
                   <p className="verdict__title">{verdict.title}</p>
                   <p className="verdict__detail">{verdict.detail}</p>
+                  {caption && (
+                    <p className="verdict__caption">
+                      {caption.text}
+                      {caption.credit && (
+                        <>
+                          {' '}
+                          <a className="verdict__credit" href={caption.credit.url} target="_blank" rel="noopener noreferrer">
+                            @{caption.credit.handle}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
             )}

@@ -619,6 +619,22 @@ h1 {
   color: var(--fg-muted);
 }
 
+.verdict__caption {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  overflow-wrap: break-word;
+}
+
+.verdict__credit {
+  color: var(--fg-muted);
+  text-decoration: underline 1px;
+  text-underline-position: from-font;
+}
+
+.verdict__credit:hover {
+  color: var(--fg);
+}
+
 .button {
   display: flex;
   align-items: center;
@@ -693,7 +709,8 @@ h1 {
 }
 
 .button:focus-visible,
-.feedback:focus-visible {
+.feedback:focus-visible,
+.verdict__credit:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
 }
