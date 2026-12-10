@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 46 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 47 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -333,6 +333,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 46 · Current streak: 0
 
 ## 2026-12-10 · place logic
 - Concept: pickCaption takes its data as an argument so tests use fixtures; state names to codes
+- Asked: not asked (owner said "don't question me and proceed")
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-10 · visitor place hook
+- Concept: CORS: Access-Control-Allow-Origin unlocks the /meta body; headers would also need Access-Control-Expose-Headers
 - Asked: not asked (owner said "don't question me and proceed")
 - Owner's answers: none
 - Result: unlocked
