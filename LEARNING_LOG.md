@@ -1,6 +1,6 @@
 # Learning Log
 
-First-try passes: 0 · After help: 2 · Unlocked: 48 · Current streak: 0
+First-try passes: 0 · After help: 2 · Unlocked: 49 · Current streak: 0
 
 ## 2026-12-04 · Remove the Vite starter content
 - Concept: the chain index.html -> main.tsx -> App.tsx
@@ -347,6 +347,13 @@ First-try passes: 0 · After help: 2 · Unlocked: 48 · Current streak: 0
 
 ## 2026-12-10 · city captions
 - Concept: keying on the visitor's city, not the server's hub data centre
+- Asked: not asked (owner said "don't question me and proceed")
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed
+
+## 2026-12-10 · city lines readme
+- Concept: the alias, city, state, none fallback chain
 - Asked: not asked (owner said "don't question me and proceed")
 - Owner's answers: none
 - Result: unlocked
