@@ -330,3 +330,10 @@ First-try passes: 0 · After help: 2 · Unlocked: 45 · Current streak: 0
 - Owner's answers: none
 - Result: unlocked
 - Still fuzzy: not reviewed
+
+## 2026-12-14 · one odometer everywhere
+- Concept: one shared animation module (Web Animations keyframes) in place of CSS digit wheels
+- Asked: not asked (learning checks dropped for this branch by the owner)
+- Owner's answers: none
+- Result: unlocked
+- Still fuzzy: not reviewed

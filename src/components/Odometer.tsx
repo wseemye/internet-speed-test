@@ -1,8 +1,7 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { playOdometerTicks } from '../audio/brick'
 import { odometerWheels } from '../logic/odometer'
-
-const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+import { rollMs, setOdometer, splitOdometer } from '../logic/roll'
 
 type Props = {
   value: number
@@ -11,14 +10,15 @@ type Props = {
   className?: string
   /** Roll up from 0 when the number first appears. */
   rollIn?: boolean
-  /** Tick as the wheels roll. */
+  /** Tick as the digits roll. */
   sound?: boolean
 }
 
-/** How long a roll takes, matching .odometer__strip in App.css. */
-const ROLL_MS = 1400
+/** The number as shown: never negative, never NaN. */
+const format = (value: number, decimals: number) =>
+  (Number.isFinite(value) && value > 0 ? value : 0).toFixed(decimals)
 
-/** Notches the wheels pass going from one value to another, capped so a big jump stays brief. */
+/** Notches the digits pass going from one value to another, capped so a big jump stays brief. */
 function notches(from: number, to: number, decimals: number): number {
   const a = odometerWheels(from, decimals)
   const b = odometerWheels(to, decimals)
@@ -27,55 +27,59 @@ function notches(from: number, to: number, decimals: number): number {
   return Math.min(10, moved)
 }
 
+/** How many places differ between two shown numbers (what rolls). */
+function changed(a: string, b: string): number {
+  const n = Math.max(a.length, b.length)
+  let count = 0
+  for (let i = 1; i <= n; i++) if (a[a.length - i] !== b[b.length - i]) count++
+  return count
+}
+
 /**
- * Shows a number as digit wheels. When the value changes, each wheel glides
- * to its new digit with a long, soft ease (see .odometer__strip in App.css).
+ * Shows a number with the odometer roll (src/logic/roll.ts, the same effect as on every other
+ * site): when the value changes, each digit that changes drops out, blurring, as the new one
+ * falls in from above, the ones first and the rest after, 50ms apart. Going down it rolls up.
  */
 export function Odometer({ value, decimals, suffix, className, rollIn = false, sound = false }: Props) {
-  const [shown, setShown] = useState(rollIn ? 0 : value)
-  const lastValue = useRef(rollIn ? 0 : value)
+  const digits = useRef<HTMLSpanElement>(null)
+  const last = useRef(rollIn ? 0 : value)
 
-  // Wait one frame so the wheels are on screen at 0 before they roll.
+  // The digits are drawn by roll.ts, not by React: set them up once, at the starting value.
+  useLayoutEffect(() => {
+    const el = digits.current
+    if (!el) return
+    el.textContent = format(last.current, decimals)
+    splitOdometer(el)
+    // Only on mount: later values roll in through the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Wait one frame so the number is on screen at its old value before it rolls.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (sound) {
-        const count = notches(lastValue.current, value, decimals)
-        if (count > 0) playOdometerTicks(count, ROLL_MS)
+      const el = digits.current
+      if (!el) return
+      const from = format(last.current, decimals)
+      const to = format(value, decimals)
+      if (from !== to) {
+        if (sound) {
+          const count = notches(last.current, value, decimals)
+          if (count > 0) playOdometerTicks(count, rollMs(changed(from, to)))
+        }
+        setOdometer(el, to, { dir: value >= last.current ? 1 : -1 })
       }
-      lastValue.current = value
-      setShown(value)
+      last.current = value
     })
     return () => cancelAnimationFrame(frame)
   }, [value, decimals, sound])
 
-  const wheels = odometerWheels(shown, decimals)
-  const text = `${Math.max(0, value).toFixed(decimals)}${suffix ?? ''}`
+  const text = `${format(value, decimals)}${suffix ?? ''}`
 
   return (
     <span className={`odometer ${className ?? ''}`}>
       <span className="visually-hidden">{text}</span>
-      <span className="odometer__wheels" aria-hidden="true">
-        {wheels.map((wheel) => (
-          <Fragment key={wheel.place}>
-            <span className="odometer__wheel">
-              <span
-                className="odometer__strip"
-                style={{
-                  transform: `translateY(${(-wheel.digit / DIGITS.length) * 100}%)`,
-                  // Higher places settle a touch later, so the number lands right to left.
-                  transitionDelay: `${wheel.place * 40}ms`,
-                }}
-              >
-                {DIGITS.map((digit) => (
-                  <span key={digit} className="odometer__digit">
-                    {digit}
-                  </span>
-                ))}
-              </span>
-            </span>
-            {decimals > 0 && wheel.place === decimals && <span className="odometer__point">.</span>}
-          </Fragment>
-        ))}
+      <span className="odometer__digits" aria-hidden="true">
+        <span ref={digits} />
         {suffix && <span className="odometer__suffix">{suffix}</span>}
       </span>
     </span>
